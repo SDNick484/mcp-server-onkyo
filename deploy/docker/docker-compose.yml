@@ -1,12 +1,21 @@
+# Host networking: `discover` (UDP broadcast) works, and the default 127.0.0.1 bind is the host's
+# loopback, so cloudflared on the same host reaches it without the Access settings being required.
+# Receivers come from /data/config.json (`docker compose run --rm onkyo-mcp discover`), or set
+# ONKYO_HOSTS below.
 services:
   onkyo-mcp:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
-    image: sdnick484/mcp-server-onkyo:latest
+    image: mcp-server-onkyo:latest
     container_name: mcp-server-onkyo
     network_mode: host
     restart: unless-stopped
+    volumes:
+      - onkyo-data:/data
     environment:
-      - ONKYO_HOST=127.0.0.1
-      - ONKYO_HTTP_PORT=8711
+      - MCP_HTTP_PORT=8711
+      # - ONKYO_HOSTS=192.0.2.10
+
+volumes:
+  onkyo-data:
