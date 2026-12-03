@@ -4,6 +4,8 @@
 
 ### Added
 
+- CI `audit` job: pip-audit scans the runtime dependencies for known vulnerabilities on every push, PR, and weekly run.
+- `deploy/docker/`: the container now has a `/data` volume, a health check, and `ENTRYPOINT` plus `CMD` so `--version` and one-off commands work; adds `.dockerignore`, a CI `docker` job that builds it and checks it serves (`smoke-test.sh`), and a README section.
 - `GET /onkyo/mcp/healthz`, the health check under the MCP path (the only one a tunnel routing `/onkyo/mcp` reaches), and both health routes report the installed `commit` and `repo` from `/opt/mcp-server-onkyo/COMMIT`, which `deploy/alpine/install.sh` now writes (pinning the default source to `main`'s current commit first). `remote.py` and the new `deploy/alpine/commit.sh` synced from mcp-server-shared a48209b; the install needs `git`.
 - Every tool has an authorization tier (`read`, `power-off`, `everyday` or `costly`). `set_power` is `power-off` for `state="off"` and `everyday` for `on`. None is costly; no tool asks for confirmation (a costly tool would ask the person to confirm, and refuse where the app can't show the prompt).
 - `MCP_ALLOWED_SERVICE_TOKENS` and `MCP_AUTOMATION_TIERS` settings.

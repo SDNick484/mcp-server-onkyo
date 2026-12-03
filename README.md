@@ -304,6 +304,25 @@ It runs as the unprivileged `mcp-onkyo` user, which can read its config but not 
 and keep the default `127.0.0.1` bind. `deploy/alpine/smoke-test.sh` does the whole install in a
 `python:3.12-alpine` container against the simulator (CI runs it on every push).
 
+### In a container (optional)
+
+`deploy/docker/Dockerfile` builds a non-root image (user 10001) with the receiver list in the `/data` volume
+(`ONKYO_CONFIG_DIR=/data`; put `config.json` there, or give the receivers in `ONKYO_HOSTS`):
+
+```sh
+docker build -f deploy/docker/Dockerfile -t mcp-server-onkyo .
+docker run --rm --network host -v onkyo-data:/data mcp-server-onkyo discover      # finds receivers on the LAN
+docker run -d --name onkyo -p 127.0.0.1:8711:8711 -v onkyo-data:/data \
+  -e MCP_HTTP_BIND=0.0.0.0 -e ONKYO_HOSTS=<receiver ip> \
+  -e CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com -e CF_ACCESS_AUD=<aud tag> \
+  mcp-server-onkyo
+```
+
+Inside the container the server has to listen on `0.0.0.0`, which it refuses without the Access settings.
+The container needs TCP 60128 to each receiver; `discover` (a UDP broadcast) only finds receivers with
+`--network host`. CI builds the image and checks that it runs as non-root and that `serve --http` answers
+`/healthz` (`deploy/docker/smoke-test.sh`).
+
 ## A session against the simulator
 
 `mcp-server-onkyo simulate --write-config DIR` starts a fake TX-NR6050 ("Family Room") and
