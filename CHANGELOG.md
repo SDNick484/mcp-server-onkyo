@@ -12,6 +12,7 @@
 
 ### Changed
 
+- The server instructions say that a universal remote hub (Harmony or Sofabaton) may run a receiver: before a power or input change the model checks each hub server's device list and uses the hub's activity or power-off when a hub runs the receiver. Volume is still always set here. The wording was tried in mcp-server-shared's routing eval, where requests for devices under a hub went to the hub with it.
 - A Cloudflare Access service token now gets 403 unless its client ID is in `MCP_ALLOWED_SERVICE_TOKENS`, and automated callers get only `MCP_AUTOMATION_TIERS` (default `read,power-off`). Deployments that use a service token must set the variable.
 - Synced `remote.py` and `ratelimit.py` (and their tests) to mcp-server-shared `f4719e3`.
 

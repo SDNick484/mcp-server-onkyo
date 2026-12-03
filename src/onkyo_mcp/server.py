@@ -119,7 +119,12 @@ mcp = MCPServer(
         "receiver's zones (main, zone2, zone3) with power, volume, mute, and input. Pass "
         "`receiver` when multiple units are present, and `zone` for secondary rooms. "
         "Each receiver features one hardware network streaming player, shared by every "
-        "zone whose input is 'net'."
+        "zone whose input is 'net'. A universal remote hub (a Harmony or Sofabaton server, when "
+        "one is connected) may run a receiver. Before changing a receiver's power or input, check "
+        "each hub server's device list for that receiver. If a hub runs it, use the hub's activity "
+        "or power-off instead of this server: a hub tracks the state of its devices and loses track "
+        "when one is changed behind its back. A receiver that no hub runs is controlled here "
+        "directly, and volume is always set here."
     ),
     lifespan=lifespan,
     request_state_security=request_state_security(),
