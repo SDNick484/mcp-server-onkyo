@@ -9,10 +9,17 @@ description="MCP server for Onkyo AV receivers, over Streamable HTTP"
 
 # supervise-daemon restarts the server if it exits (respawn_* below).
 supervisor="supervise-daemon"
-# run.sh loads /etc/mcp-server-onkyo/env, then execs `mcp-server-onkyo serve --http`.
+# run.sh loads /etc/mcp-server-onkyo/env, then execs `python -m onkyo_mcp serve --http`.
 # A wrapper instead of conf.d exports: it works the same whichever supervisor
 # runs it, and `run.sh` alone reproduces exactly what the service runs.
-command="/opt/mcp-server-onkyo/run.sh"
+# Under ha-deploy's release mode (deploy/app.toml) the code is the release that
+# /opt/mcp-server-onkyo/current points at; after a plain install.sh it is in
+# /opt/mcp-server-onkyo itself.
+if [ -x /opt/mcp-server-onkyo/current/run.sh ]; then
+	command="/opt/mcp-server-onkyo/current/run.sh"
+else
+	command="/opt/mcp-server-onkyo/run.sh"
+fi
 command_user="mcp-onkyo:mcp-onkyo"
 directory="/var/lib/mcp-server-onkyo"
 output_log="/var/log/mcp-server-onkyo/server.log"

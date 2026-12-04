@@ -4,6 +4,7 @@
 
 ### Added
 
+- Continuous deployment with [ha-deploy](https://github.com/SDNick484/ha-deploy)'s release mode: `deploy/app.toml` (the manifest), `deploy/release/build.sh` (an unprivileged build of one release), and a CI `release` job (`deploy/release/rehearse.sh`) that runs a real adopt, deploy, and rollback in an Alpine container. A test covers `python -m onkyo_mcp`.
 - CI `audit` job: pip-audit scans the runtime dependencies for known vulnerabilities on every push, PR, and weekly run.
 - `deploy/docker/`: the container now has a `/data` volume, a health check, and `ENTRYPOINT` plus `CMD` so `--version` and one-off commands work; adds `.dockerignore`, a CI `docker` job that builds it and checks it serves (`smoke-test.sh`), and a README section.
 - `GET /onkyo/mcp/healthz`, the health check under the MCP path (the only one a tunnel routing `/onkyo/mcp` reaches), and both health routes report the installed `commit` and `repo` from `/opt/mcp-server-onkyo/COMMIT`, which `deploy/alpine/install.sh` now writes (pinning the default source to `main`'s current commit first). `remote.py` and the new `deploy/alpine/commit.sh` synced from mcp-server-shared a48209b; the install needs `git`.
@@ -12,6 +13,7 @@
 
 ### Changed
 
+- The Alpine service starts the server with `python -m onkyo_mcp` from the venv beside `run.sh`, and the init script uses `/opt/mcp-server-onkyo/current` when it exists (release mode). A plain `install.sh` install behaves as before.
 - The server instructions say that a universal remote hub (Harmony or Sofabaton) may run a receiver: before a power or input change the model checks each hub server's device list and uses the hub's activity or power-off when a hub runs the receiver. Volume is still always set here. The wording was tried in mcp-server-shared's routing eval, where requests for devices under a hub went to the hub with it.
 - A Cloudflare Access service token now gets 403 unless its client ID is in `MCP_ALLOWED_SERVICE_TOKENS`, and automated callers get only `MCP_AUTOMATION_TIERS` (default `read,power-off`). Deployments that use a service token must set the variable.
 - Synced `remote.py` and `ratelimit.py` (and their tests) to mcp-server-shared `f4719e3`.
