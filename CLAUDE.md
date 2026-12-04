@@ -29,7 +29,7 @@ changes over clever ones. Show the JSON-RPC traffic when it helps.
   profiles, `Faults` for failure injection, `ReplayReceiver` for contract tests) and
   `transcript.py` (a `--debug` log to a contract-test fixture).
 - `deploy/alpine/` — OpenRC service, install script, and the container smoke test CI runs.
-- `deploy/app.toml`, `deploy/release/` — continuous deployment through ha-deploy's release mode (its
+- `deploy/app.toml`, `deploy/release/`: continuous deployment through ha-deploy's release mode (its
   `docs/contract.md` is the format). `build.sh` builds one release unprivileged into `$HADEPLOY_OUT`
   (a `--copies` venv and `run.sh`); `rehearse.sh` (the CI `release` job) runs a real adopt, deploy, and
   rollback. The init script uses `/opt/mcp-server-onkyo/current` when it exists. A release is built in
