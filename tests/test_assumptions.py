@@ -61,7 +61,14 @@ def test_validation_doc_has_the_steps_doctor_points_at():
 
     text = (ROOT / "HARDWARE_VALIDATION.md").read_text()
     headings = dict(re.findall(r"^## (\d+)\. (.+)$", text, re.M))
-    expected = {"discovery": "Discovery", "tcp": "Connect", "eiscp": "Connect", "describe": "Self", "zones": "Zones"}
+    expected = {
+        "discovery": "Discovery",
+        "tcp": "Connect",
+        "eiscp": "Connect",
+        "describe": "Self",
+        "zones": "Zones",
+        "setup": "Setup",
+    }
     for layer, step in STEP.items():
         assert headings[str(step)].startswith(expected[layer]), (layer, step, headings.get(str(step)))
 

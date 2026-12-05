@@ -111,6 +111,25 @@ def nri_xml(model: str, zone2: bool = True, zone2_volume: bool = True, zone3: bo
     )
 
 
+# The setup blocks each model answers (ASSUMPTION O-SETUP-QUERIES), as seen on the
+# owner's receivers (2026-12-05). The TX-NR7100's sVLC has a VD field the
+# TX-NR6050's lacks. A model not listed here is an "older model": the queries
+# get N/A, as any unknown command does. Meanings: O-SETUP-POWER,
+# O-SETUP-SPEAKERS, O-SETUP-VOLUME.
+SETUP_REPLIES: dict[str, dict[str, str]] = {
+    "TX-NR6050": {
+        "sAPC": "sAPCST000AP000HT000PO001NS001WU001",
+        "sCFC": "sCFCSC512SW001H1TMDH2RHIZS001ZP000SB000BA000IM004",
+        "sVLC": "sVLCML-ooMVOFFPVLSTHP000",
+    },
+    "TX-NR7100": {
+        "sAPC": "sAPCST000AP000HT000PO001NS001WU001",
+        "sCFC": "sCFCSC514SW001H1TFRH2TREZS000ZP000SB000BA000IM006",
+        "sVLC": "sVLCVDABSML-ooMV176PVLSTHP000",
+    },
+}
+
+
 def default_state(model: str = "TX-NR6050") -> dict[str, Any]:
     # Main zone on; MVL 0x50 = 80 raw -> displays 40.0 on a 0.5-step model.
     # Zone 2 in standby, its input following the main zone (SLZ 80).
@@ -149,6 +168,7 @@ class Faults:
     max_connections: int | None = None  # refuse (close at once) connections beyond this
     extra_pushes: int = 0  # unsolicited messages before each reply, on top of the usual one
     refuse_all: bool = False  # close every connection at once (receiver rebooting)
+    silent_setup: bool = False  # never answer the setup queries (sAPC, sCFC, sVLC), as in standby
 
 
 class FakeReceiver:
@@ -168,6 +188,8 @@ class FakeReceiver:
         # How a zone in standby answers setters (ASSUMPTION O-STANDBY-SILENT):
         # "silent" (TX-NR7100) or "na" (TX-NR6050: inputs change, the rest is N/A)
         self.standby: Literal["silent", "na"] = "silent"
+        # Setup replies by 4-character command; a test edits one to change a setting
+        self.setup = dict(SETUP_REPLIES.get(model, {}))
         self.selected: list[int] = []  # NLSI positions played, for tests to check
         self.received: list[str] = []  # every command, in order
         self.connections = 0  # open right now
@@ -270,6 +292,11 @@ class FakeReceiver:
             return out
         if code in self.faults.garble:
             return out + b"ISCP" + struct.pack(">IIB3x", 16, 0xFFFFFF, 1) + b"!1" + code.encode()
+        if cmd[:4] in ("sAPC", "sCFC", "sVLC") and cmd[4:] == "QSTN":
+            if self.faults.silent_setup:
+                return out
+            if cmd[:4] in self.setup:
+                return out + packet(self.setup[cmd[:4]])
         if code == "NSV":
             # No reply of its own: the receiver pushes its new menu title
             service = param[:2]

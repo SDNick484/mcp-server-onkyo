@@ -9,6 +9,10 @@ pointing at the HARDWARE_VALIDATION.md step that covers it (STEP below):
   tcp        - something accepts a connection on the receiver's eISCP port (O-FRAMING)
   eiscp      - it answers a power query (PWRQSTN) in the expected framing (O-PUSHES)
   describe   - it describes itself (NRIQSTN): model, zones, services (O-NRI-ZONES, O-NRI-SERVICES)
+  standby, speakers, volume
+             - what its setup menu says that matters here: Network Standby, speakers
+               assigned to Zone 2, its own volume limits (O-SETUP-QUERIES, O-SETUP-POWER,
+               O-SETUP-SPEAKERS, O-SETUP-VOLUME); skipped if it doesn't answer
   zones      - each zone it lists answers a power query
   discovery  - (once) a discovery broadcast is answered, and by whom (O-DISCOVERY)
 
@@ -16,7 +20,7 @@ The layers aren't numbered in the output, so they can't be confused with
 the validation steps.
 
 Nothing here changes anything: every command is a query. `--dump DIR` also
-writes each receiver's raw replies (NRI XML, per-zone answers) to
+writes each receiver's raw replies (NRI XML, setup blocks, per-zone answers) to
 DIR/<receiver>.json, with addresses and MACs redacted, for comparing with
 the simulator or attaching to an issue.
 """
@@ -36,14 +40,14 @@ from typing import Any
 
 from . import eiscp
 from .assumptions import ASSUMPTIONS, unverified
-from .codes import ZONE_CODES
+from .codes import SETUP_QUERIES, ZONE_CODES, parse_setup_reply
 from .config import ReceiverSettings, Settings
 from .logsafe import redact
 from .receivers import Layout, parse_nri
 from .registry import doctor_summary
 
 # HARDWARE_VALIDATION.md step that covers each layer, for the hints.
-STEP = {"tcp": 2, "eiscp": 2, "describe": 3, "zones": 4, "discovery": 1}
+STEP = {"tcp": 2, "eiscp": 2, "describe": 3, "zones": 4, "discovery": 1, "setup": 14}
 
 
 @dataclass
@@ -52,6 +56,7 @@ class Check:
     ok: bool
     detail: str
     hint: str = ""
+    warn: bool = False  # passed, but something needs attention; shown with "!"
 
 
 @dataclass
@@ -97,6 +102,76 @@ def versions() -> dict[str, str]:
 
 def _hint(layer: str, text: str) -> str:
     return f"{text} (HARDWARE_VALIDATION.md step {STEP[layer]})"
+
+
+async def query_setup(conn: eiscp.Connection, code: str, timeout: float) -> str | None:
+    """One setup block's reply (the fields after the command), or None if it didn't answer.
+
+    The whole 4-character command is the `expect` prefix: request() calls a
+    command a query only if what follows `expect` is "QSTN", so "sAP" would
+    make "sAPCQSTN" look like a setter echoing "CQSTN", and wait for it forever.
+    """
+    try:
+        return await conn.request(f"{code}QSTN", code, timeout)
+    except (TimeoutError, ValueError, asyncio.IncompleteReadError, OSError):
+        return None
+
+
+def setup_checks(replies: dict[str, str | None]) -> list[Check]:
+    """Network Standby, zone speakers and the receiver's volume limits, from the
+    raw replies to sAPCQSTN, sCFCQSTN and sVLCQSTN. A block that didn't answer
+    (an older model, or standby), answered N/A, or lacks the field is skipped,
+    not failed: only a reply that says something is wrong can fail or warn."""
+    power, speakers, volume = (parse_setup_reply(replies.get(code) or "") for code in SETUP_QUERIES)
+    no_reply = "skipped: no reply (an older model, or the receiver is in standby)"
+    checks: list[Check] = []
+
+    # ASSUMPTION O-SETUP-POWER
+    ns = power.get("NS")
+    if ns == "001":
+        checks.append(Check("standby", True, "Network Standby is on (NS001)"))
+    elif ns == "000":
+        checks.append(
+            Check(
+                "standby",
+                True,
+                "Network Standby is off (NS000)",
+                _hint("setup", "Power-on over the network won't work until it's enabled in the receiver's setup menu."),
+                warn=True,
+            )
+        )
+    else:
+        checks.append(Check("standby", True, no_reply if not power else f"skipped: unexpected NS field ({ns})"))
+
+    # ASSUMPTION O-SETUP-SPEAKERS
+    zs = speakers.get("ZS")
+    if zs == "001":
+        checks.append(Check("speakers", True, "speakers are assigned to Zone 2 (ZS001)"))
+    elif zs == "000":
+        checks.append(
+            Check(
+                "speakers",
+                True,
+                "no speakers are assigned to Zone 2 (ZS000): Zone 2 commands may answer but have no effect",
+                "A line out can still feed Zone 2, so this isn't an error.",
+            )
+        )
+    else:
+        checks.append(Check("speakers", True, no_reply if not speakers else f"skipped: unexpected ZS field ({zs})"))
+
+    # ASSUMPTION O-SETUP-VOLUME
+    if volume:
+        checks.append(
+            Check(
+                "volume",
+                True,
+                f"receiver's own limits, raw: Maximum Volume MV={volume.get('MV', 'absent')}, "
+                f"Power On Volume PV={volume.get('PV', 'absent')} (names inferred; MV's scale not confirmed)",
+            )
+        )
+    else:
+        checks.append(Check("volume", True, no_reply))
+    return checks
 
 
 async def check_receiver(r: ReceiverSettings, settings: Settings, timeout: float, dump: Path | None) -> ReceiverReport:
@@ -164,6 +239,11 @@ async def check_receiver(r: ReceiverSettings, settings: Settings, timeout: float
                 Check("describe", True, f"{layout.model}; zones: {zones}; {len(report.services)} network services")
             )
 
+        # Setup menu (HARDWARE_VALIDATION.md step 14; ASSUMPTION O-SETUP-QUERIES): queries only
+        setup = {code: await query_setup(conn, code, timeout) for code in SETUP_QUERIES}
+        raw["setup"] = setup
+        report.checks += setup_checks(setup)
+
         # 5. Each zone answers its power query
         present = [z for z, i in layout.zones.items() if i.present] if layout else ["main", "zone2", "zone3"]
         raw["zones"] = {}
@@ -228,7 +308,8 @@ def render(report: Report, redacted: bool = True) -> str:
         title = f"{r.name} ({r.host}:{r.port})" if r.name else f"{r.host}:{r.port}"
         lines += ["", f"Receiver {title}" + (f": {r.model}" if r.model else "")]
         for c in r.checks:
-            lines.append(f"   {'ok' if c.ok else 'x '} {c.step:<9} {c.detail}")
+            mark = "x " if not c.ok else "! " if c.warn else "ok"
+            lines.append(f"   {mark} {c.step:<9} {c.detail}")
             if c.hint:
                 lines.append(f"      -> {c.hint}")
         if r.dumped_to:

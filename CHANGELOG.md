@@ -4,6 +4,7 @@
 
 ### Added
 
+- `doctor` reads three of the receiver's setup blocks (`sAPCQSTN`, `sCFCQSTN`, `sVLCQSTN`, queries only) and reports Network Standby (off is a warning with a hint), whether speakers are assigned to Zone 2, and the receiver's own Maximum Volume and Power On Volume as raw fields. A receiver that doesn't answer them gets those checks skipped. The raw replies go into `--dump`. New assumptions `O-SETUP-QUERIES`, `O-SETUP-POWER`, `O-SETUP-SPEAKERS`, and `O-SETUP-VOLUME`; HARDWARE_VALIDATION.md step 14 compares them with the receiver's own setup menu. The simulator's TX-NR6050 and TX-NR7100 profiles answer them, and `Faults.silent_setup` silences them.
 - Continuous deployment with [ha-deploy](https://github.com/SDNick484/ha-deploy)'s release mode: `deploy/app.toml` (the manifest), `deploy/release/build.sh` (an unprivileged build of one release), and a CI `release` job (`deploy/release/rehearse.sh`) that runs a real adopt, deploy, and rollback in an Alpine container. A test covers `python -m onkyo_mcp`.
 - CI `audit` job: pip-audit scans the runtime dependencies for known vulnerabilities on every push, PR, and weekly run.
 - `deploy/docker/`: the container now has a `/data` volume, a health check, and `ENTRYPOINT` plus `CMD` so `--version` and one-off commands work; adds `.dockerignore`, a CI `docker` job that builds it and checks it serves (`smoke-test.sh`), and a README section.

@@ -6,7 +6,7 @@ Much of eISCP was confirmed on the TX-NR6050 and TX-NR7100 in 2026-10, before th
 checklist for that session. Each step depends only on the ones before it and names the
 assumptions it confirms (ids, claims and sources are in `src/onkyo_mcp/assumptions.py`).
 
-Plan on about 45 minutes for both receivers. `doctor` points at steps 1-4 by number when a check
+Plan on about 45 minutes for both receivers. `doctor` points at steps 1-4 and 14 by number when a check
 fails, so keep the numbering if you edit this file.
 
 ## What's new and unconfirmed
@@ -16,6 +16,7 @@ fails, so keep the numbering if you edit this file.
 | Several receivers by name (`config.json`, `ONKYO_HOSTS`), never guessing | verified against simulator only | 2 |
 | One TCP connection per tool call, one tool call at a time per receiver | verified against simulator only | 2, 11 |
 | `doctor`, `doctor --dump` | verified against simulator only | 2-4 |
+| `doctor` reading Network Standby, zone speakers, and volume limits from the setup queries | verified against simulator only | 14 |
 | `get_status` covering every receiver and zone | verified against simulator only | 4 |
 | Per-zone volume caps (`max_volume.zone2`, `ONKYO_MAX_VOLUME_ZONE2`) | verified against simulator only | 6 |
 | N/A from a zone in standby explained as "in standby" | verified against simulator only | 7 |
@@ -322,6 +323,42 @@ JWT.
 
 Confirms: the deployment; no protocol assumption.
 
+## 14. Setup menu: what `doctor` reads from it
+
+`doctor` also sends `sAPCQSTN`, `sCFCQSTN`, and `sVLCQSTN` (queries only) and reports three checks. Run it
+against each receiver while it is on, with `--dump captures`, then compare with the receiver's own setup
+menu (on screen, or its web setup page):
+
+```sh
+mcp-server-onkyo doctor --host <address> --dump captures
+```
+
+| Check | Compare with | Expected |
+| --- | --- | --- |
+| `standby` | Setup, Hardware, Power Management: Network Standby | on gives `NS001`, ok; off gives `NS000` and a warning |
+| `speakers` | the Zone Speaker setting | `Zone 2` gives `ZS001`; none (or heights using the Zone 2 outputs) gives `ZS000` |
+| `volume` | the Maximum Volume and Power On Volume settings | `MV` and `PV` match the menu |
+
+Write down the Maximum Volume number the menu shows next to the raw `MV` doctor printed (the
+TX-NR7100 printed `MV176`; the TX-NR6050 `MVOFF`). If the menu says 88.0 for `176`, the scale is the
+raw volume value in decimal (176 raw is 88.0 with 2 steps per unit, `O-VOLUME-STEPS`). If the menu shows `OFF` or `Last`,
+check `MVOFF` and `PVLST`. To settle the scale on the TX-NR6050, set Maximum Volume to a number in the
+menu, run `doctor` again, and record both. Restore the setting afterwards.
+
+Then repeat in two situations nobody has tried yet, and record what `doctor` shows:
+
+1. **Standby.** Put the receiver in standby (`mcp-server-onkyo call set_power state=off`), wait for it to
+   settle, run `doctor`. Do the three queries answer, or are the checks skipped?
+2. **Right after power-on.** Power it on and run `doctor` at once, and again after 15 seconds. The
+   TX-NR7100 ignores setters for a while after power-on; do the queries answer in that time?
+
+Expected: on both receivers, `standby` ok (`NS001`), `speakers` assigned on the TX-NR6050 (`ZS001`) and
+not on the TX-NR7100 (`ZS000`), and `volume` printing both fields. `SC` (speaker channels) is printed
+nowhere; its raw value is in the dump (`SC512` on the TX-NR6050 is "5.1.2 ch").
+
+Confirms: **O-SETUP-QUERIES**, **O-SETUP-POWER** (`NS` is Network Standby; the other `sAPC` fields stay
+unread), **O-SETUP-SPEAKERS**, **O-SETUP-VOLUME** (the `MV` and `PV` names and the `MV` scale).
+
 ---
 
 ## Which step confirms what
@@ -345,6 +382,10 @@ Confirms: the deployment; no protocol assumption.
 | `O-MENU-LISTS`    | 10   | high              | already hardware-verified                                 |
 | `O-SOURCE-CODES`  | 8    | medium            | only inputs with something connected                      |
 | `O-LMD-CODES`     | 8    | medium            | a refused mode is not a contradiction                     |
+| `O-SETUP-QUERIES` | 14   | high              | already hardware-verified; standby and just after power-on are open |
+| `O-SETUP-POWER`   | 14   | medium            | `NS` against Network Standby in the setup menu            |
+| `O-SETUP-SPEAKERS` | 14  | high              | already hardware-verified; other `ZS` values are unknown  |
+| `O-SETUP-VOLUME`  | 14   | low               | the `MV` scale is the open part                           |
 
 ## What to send back if something fails
 

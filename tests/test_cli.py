@@ -53,7 +53,15 @@ async def test_doctor_checks_each_layer(fake, fake2, tmp_path):
     settings = settings_for(fake, fake2, names=("Family Room", "Theater"))
     report = await run_doctor(settings, timeout=0.5, dump=tmp_path)
     family, theater = report.receivers
-    assert family.ok and [c.step for c in family.checks] == ["tcp", "eiscp", "describe", "zones"]
+    assert family.ok and [c.step for c in family.checks] == [
+        "tcp",
+        "eiscp",
+        "describe",
+        "standby",
+        "speakers",
+        "volume",
+        "zones",
+    ]
     assert family.model == "TX-NR6050" and family.zones == {"main": "on", "zone2": "standby"}
     assert not theater.ok
     assert theater.checks[-1].hint.startswith("zone2 listed but silent")

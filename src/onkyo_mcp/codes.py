@@ -11,6 +11,7 @@ assumptions.py.
 from __future__ import annotations
 
 import math
+import re
 from typing import Literal
 
 # Input selector (SLI) codes, named after the TX-NR7100/6050 front-panel labels.
@@ -152,3 +153,23 @@ def volume_to_raw(volume: float, steps: int, cap: float = 100.0) -> str:
     """Display volume -> raw hex, clamped to 0..cap: 40.0 -> "50" with 2 steps.
     :02X is the two-digit uppercase hex the receiver expects."""
     return f"{max(0, min(to_steps(volume, steps), cap_steps(cap, steps))):02X}"
+
+
+# --- setup queries ------------------------------------------------------------
+# The receiver's setup menu is readable over eISCP through 4-character commands
+# starting with a lowercase "s" (sAPC power, sCFC speakers, sVLC volume). Each
+# reply is fields of a 2-character key and a 3-character value, back to back:
+# "sAPCST000AP000..." is ST=000, AP=000, ... The TX-NR7100's sVLC has a field
+# (VD) the TX-NR6050's doesn't, so a reply is read by key, never by position.
+# ASSUMPTION O-SETUP-QUERIES
+SETUP_QUERIES = ("sAPC", "sCFC", "sVLC")
+_SETUP_FIELDS = re.compile(r"(?:[A-Z][A-Z0-9].{3})+")
+
+
+def parse_setup_reply(value: str) -> dict[str, str]:
+    """The value after the 4-character command, as {key: value}:
+    "ST000NS001" -> {"ST": "000", "NS": "001"}. Anything that isn't whole
+    5-character fields (an "N/A", an empty or cut-off reply) gives {}."""
+    if not _SETUP_FIELDS.fullmatch(value):
+        return {}
+    return {value[i : i + 2]: value[i + 2 : i + 5] for i in range(0, len(value), 5)}
