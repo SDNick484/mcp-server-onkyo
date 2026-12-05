@@ -111,10 +111,10 @@ mcp = MCPServer(
     "onkyo",
     instructions=(
         "Controls Onkyo/Integra AV receivers on the local network. "
-        "In the home theater signal chain, the Onkyo AV Receiver acts as the "
-        "Audio Switcher and Master Volume Owner: media sources (such as NVIDIA Shield TV) "
-        "feed into AVR HDMI inputs (e.g. 'strm-box'), and the AVR routes video out to the "
-        "display (LG webOS TV) while powering speakers directly. Always adjust volume here via "
+        "In a home theater signal chain the receiver is the audio switcher and the master "
+        "volume owner: sources (a streaming box, a console, a disc player) feed its HDMI inputs "
+        "(e.g. 'strm-box'), and it passes video on to the display while driving the speakers "
+        "itself. Always adjust volume here via "
         "onkyo_set_volume rather than on the display. Call onkyo_get_status first: it shows each "
         "receiver's zones (main, zone2, zone3) with power, volume, mute, and input. Pass "
         "`receiver` when multiple units are present, and `zone` for secondary rooms. "
@@ -740,7 +740,7 @@ async def onkyo_set_input(source: Source, receiver: ReceiverArg = None, zone: Zo
     </use_case>
     <important_notes>
     - Names correspond to physical inputs: "bd-dvd", "cbl-sat", "game", "strm-box", "tv", "net", etc.
-    - In home theater setups, streaming media devices (e.g. Shield TV) feed AVR inputs such as "strm-box".
+    - In home theater setups, a streaming media player usually feeds an input such as "strm-box".
     - "same-as-main" is valid only for zone2 and zone3.
     - Secondary zones may require being powered on prior to switching inputs.
     </important_notes>
