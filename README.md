@@ -189,12 +189,20 @@ Receiver 192.168.1.147: TX-NR6050
    ok tcp       connected in 4 ms
    ok eiscp     main zone on; answered in 98 ms
    ok describe  TX-NR6050; zones: main, zone2; 8 network services
+   ok standby   Network Standby is on (NS001)
+   ok speakers  speakers are assigned to Zone 2 (ZS001)
+   ok volume    receiver's own limits, raw: Maximum Volume MV=OFF, Power On Volume PV=LST (names inferred; MV's scale not confirmed)
    ok zones     main on, zone2 standby
 ```
 
 `doctor` checks each layer in turn (TCP, eISCP framing, self-description, each zone) and stops at
 the first failure with what it means and which [HARDWARE_VALIDATION.md](https://github.com/SDNick484/mcp-server-onkyo/blob/main/HARDWARE_VALIDATION.md)
-step covers it. It only sends queries. `--json` for a machine-readable report, `--dump DIR` to
+step covers it. It also reads three of the receiver's setup blocks and reports what they mean for
+this server: whether Network Standby is on (off is a warning: power-on over the network is ignored),
+whether speakers are assigned to Zone 2 (if not, Zone 2 commands may answer but do nothing), and the
+receiver's own Maximum Volume and Power On Volume, as raw fields, so you can see where they differ
+from this server's `max_volume`. A receiver that doesn't answer those queries (an older model, or one
+in standby) gets those checks skipped, not failed. It only sends queries. `--json` for a machine-readable report, `--dump DIR` to
 save each receiver's raw replies (redacted) for an issue or to compare with the simulator.
 
 ## Configuration
@@ -286,8 +294,8 @@ are in `src/onkyo_mcp/remote.py`, which is identical in all four servers.
 
 ```sh
 sh deploy/alpine/install.sh            # as root; or: install.sh /path/to/checkout
-vi /etc/mcp-server-onkyo/config.json   # the receivers
-vi /etc/mcp-server-onkyo/env           # HTTP and Access settings
+vim /etc/mcp-server-onkyo/config.json  # the receivers
+vim /etc/mcp-server-onkyo/env          # HTTP and Access settings
 rc-update add mcp-server-onkyo default && rc-service mcp-server-onkyo start
 ```
 
@@ -507,6 +515,10 @@ implements it and nothing has confirmed it.
 | `O-MENU-LISTS` | high | hardware-verified |
 | `O-SOURCE-CODES` | medium | simulator-only |
 | `O-LMD-CODES` | medium | simulator-only |
+| `O-SETUP-QUERIES` | high | hardware-verified |
+| `O-SETUP-POWER` | medium | simulator-only |
+| `O-SETUP-SPEAKERS` | high | hardware-verified |
+| `O-SETUP-VOLUME` | low | simulator-only |
 
 `O-MULTI-COMMAND` is the one the restructure depends on most: tool calls used to open one
 connection per command, and now share one. `doctor` exercises it first

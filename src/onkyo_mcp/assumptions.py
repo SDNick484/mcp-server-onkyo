@@ -169,6 +169,43 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         "onkyo-eiscp tables; all-ch-stereo (0C) seen on a TX-NR6050",
         "medium",
     ),
+    Assumption(
+        "O-SETUP-QUERIES",
+        "The receiver's setup blocks answer sAPCQSTN, sCFCQSTN and sVLCQSTN on the eISCP port, with no login: "
+        "the 4-character command, then fields of a 2-character key and a 3-character value. Fields differ by "
+        "model (the TX-NR7100's sVLC has a VD field), so replies are read by key.",
+        "observed on a TX-NR6050 and a TX-NR7100",
+        "high",
+        "hardware-verified",
+        "both receivers, on, 2026-12-05: about 0.04s each. Not known: whether they answer in standby, or in "
+        "the TX-NR7100's quiet period after power-on.",
+    ),
+    Assumption(
+        "O-SETUP-POWER",
+        "In sAPC, NS is Network Standby (NS001 on, NS000 off). ST is Auto Standby, PO USB Power Out at Standby "
+        "and WU Bluetooth Wakeup; doctor only reads NS.",
+        "inferred from the field order and labels of the receiver's web setup page; both receivers reported NS001 "
+        "with Network Standby enabled",
+        "medium",
+    ),
+    Assumption(
+        "O-SETUP-SPEAKERS",
+        "In sCFC, ZS001 means speakers are assigned to Zone 2 and ZS000 means none are. SC is the speaker "
+        "channel layout (SC512 is 5.1.2 ch); doctor does not interpret it.",
+        "confirmed against the web setup page: TX-NR6050 Zone Speaker 'Zone 2' reports ZS001, TX-NR7100 "
+        "(Zone 2 outputs used for heights) reports ZS000",
+        "high",
+        "hardware-verified",
+        "TX-NR6050 ZS001, SC512 (5.1.2 ch); TX-NR7100 ZS000, SC514. Other ZS values are unknown.",
+    ),
+    Assumption(
+        "O-SETUP-VOLUME",
+        "In sVLC, MV is the receiver's Maximum Volume (OFF or a number) and PV its Power On Volume (LST is "
+        "'Last'); ML is Mute Level and HP Headphone Level. The scale of a numeric MV (MV176) is unknown, so "
+        "doctor prints the raw fields and converts nothing.",
+        "inferred from the field order and labels of the receiver's web setup page, not compared with it",
+        "low",
+    ),
 )
 
 BY_ID = by_id(ASSUMPTIONS)
