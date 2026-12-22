@@ -12,6 +12,7 @@
 - Every tool has an authorization tier (`read`, `power-off`, `everyday` or `costly`). `set_power` is `power-off` for `state="off"` and `everyday` for `on`. None is costly; no tool asks for confirmation (a costly tool would ask the person to confirm, and refuse where the app can't show the prompt).
 - `MCP_ALLOWED_SERVICE_TOKENS` and `MCP_AUTOMATION_TIERS` settings.
 - `get_status` names every listening mode code in aioonkyo 0.4.0's table (73 codes, such as `LMD0B` and `LMD17`) instead of showing it raw; a code in no table is still shown raw. `set_listening_mode` also offers `dts-virtual-x` and `straight-decode`. Names are from a table, not from hardware: see `O-LMD-CODES` and HARDWARE_VALIDATION.md step 8.
+- `get_status` reports the audio and video signal of the main zone while it is on, as `signal` with `audio` (`IFAQSTN`: input format and channels, output channels, and the receiver's other audio fields) and `video` (`IFVQSTN`: input and output resolution, color, HDR), in the receiver's own words. Fields the receiver leaves out are `null`; a receiver that answers N/A or doesn't answer gets `signal: null`, after at most one short wait (3 seconds, or the timeout if shorter), and the rest of the status is unaffected. The fake receiver's two profiles answer both queries and `Faults.silent` can silence them. New assumption `O-SIGNAL-INFO` (simulator-only); HARDWARE_VALIDATION.md step 16 compares it with the receiver's info display (step 15 is reserved).
 
 ### Changed
 

@@ -48,10 +48,14 @@ from .codes import (
     SOURCE_CODES,
     ZONE_CODES,
     ZONE_LABELS,
+    AudioSignal,
     ListeningMode,
     NetService,
     Source,
+    VideoSignal,
     Zone,
+    parse_audio_info,
+    parse_video_info,
     raw_to_volume,
     volume_to_raw,
 )
@@ -383,6 +387,14 @@ ZoneArg = Annotated[
 # sends the value as structured content. They come from typing_extensions: on
 # Python 3.11, Pydantic rejects typing.TypedDict and the SDK silently drops
 # the schema (seen in mcp-server-shieldtv).
+class Signal(TypedDict):
+    """What the main zone is receiving and sending (ASSUMPTION O-SIGNAL-INFO). Each half is
+    None when the receiver had nothing for it. The text is the receiver's own."""
+
+    audio: AudioSignal | None  # IFA: input format and channels, listening mode, output channels
+    video: VideoSignal | None  # IFV: input and output resolution, color, HDR
+
+
 class ZoneStatus(TypedDict):
     zone: Zone
     power: Literal["on", "standby"] | None  # None: the zone didn't answer
@@ -392,6 +404,7 @@ class ZoneStatus(TypedDict):
     muted: bool | None
     input: str | None  # a set_input name, or the raw code ("SLI2C") for inputs not in the table
     listening_mode: str | None  # main zone only
+    signal: Signal | None  # main zone only, and only while it is on; None: not asked, or no answer
 
 
 class ReceiverStatus(TypedDict):
@@ -440,7 +453,33 @@ async def zone_status(c: Call, zone: Zone, volume_control: bool) -> ZoneStatus:
         # Unknown codes (not in our tables) are shown raw, e.g. "SLI2C"
         "input": CODE_SOURCES.get(source, f"{codes['input']}{source}") if source else None,
         "listening_mode": CODE_MODES.get(mode, f"LMD{mode}") if mode else None,
+        "signal": None,  # receiver_status fills in the main zone's, last
     }
+
+
+# The most one signal query may wait, however long the tool call's timeout is. Status asks
+# for the signal after everything else and gives up on the first silence, so a receiver
+# that doesn't answer IFA/IFV costs one of these, not one per query.
+SIGNAL_TIMEOUT = 3.0
+
+
+async def signal_of(c: Call) -> Signal | None:
+    """The main zone's audio and video signal, or None. Never raises: this is extra
+    detail, and a receiver that ignores IFA/IFV (older models, one still starting up)
+    must not cost the rest of the status. ASSUMPTION O-SIGNAL-INFO"""
+    timeout = min(c.settings.timeout, SIGNAL_TIMEOUT)
+    audio: AudioSignal | None = None
+    video: VideoSignal | None = None
+    try:
+        audio = parse_audio_info(await c.session.request("IFAQSTN", "IFA", timeout))
+        # Only reached when IFA got an answer (maybe N/A): after silence IFV would
+        # only wait out a second timeout.
+        video = parse_video_info(await c.session.request("IFVQSTN", "IFV", timeout))
+    except _READ_ERRORS:
+        pass
+    if audio is None and video is None:
+        return None
+    return {"audio": audio, "video": video}
 
 
 async def zones_of(c: Call) -> dict[Zone, bool]:
@@ -462,6 +501,9 @@ async def receiver_status(c: Call, only: Zone | None) -> ReceiverStatus:
         await check_zone(c, only)
         zones = {only: zones.get(only, True)}
     statuses = [await zone_status(c, z, control) for z, control in zones.items()]
+    for status in statuses:
+        if status["zone"] == "main" and status["power"] == "on":
+            status["signal"] = await signal_of(c)
     return {
         "receiver": c.receiver.label,  # so the model can tell answers from different receivers apart
         "host": c.host,
@@ -522,6 +564,9 @@ async def onkyo_get_status(receiver: ReceiverArg = None, zone: ZoneFilter = None
     - Start here before issuing control commands to inspect power, volume, input, and mute status.
     - Without `receiver`, queries every configured receiver.
     - Unreachable receivers report reachable=false alongside failure details.
+    - The main zone's `signal`, while it is on, says what the receiver is getting and sending: `audio` (input
+      format and channels, output channels) and `video` (input and output resolution, color, HDR), in the
+      receiver's own words. It is null when the receiver doesn't report it.
     - `net_zones` identifies which zones currently share the receiver's single network audio player.
     </important_notes>
     """

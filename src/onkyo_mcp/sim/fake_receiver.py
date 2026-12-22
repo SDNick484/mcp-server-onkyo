@@ -8,6 +8,8 @@ It speaks enough eISCP to exercise the server:
 
 - state for the main zone (PWR/MVL/AMT/SLI/LMD) and Zone 2 (ZPW/ZVL/ZMT/SLZ);
   no Zone 3, like a TX-NR6050;
+- the main zone's audio and video signal (IFAQSTN, IFVQSTN), as each model's own text
+  (SIGNAL_REPLIES); ``Faults.silent`` = {"IFA", "IFV"} makes a receiver that ignores them;
 - a network player (NST/NTI/NAT/NAL/NTM/NLT/NDN/NMS), NSV to pick a service,
   NLA/NLSI to list and play Pandora stations or browse TuneIn and a music
   server's folders, NTC for playback;
@@ -130,6 +132,71 @@ SETUP_REPLIES: dict[str, dict[str, str]] = {
 }
 
 
+# What IFAQSTN and IFVQSTN answer (ASSUMPTION O-SIGNAL-INFO): the fields in the order of the
+# onkyo-eiscp tables and aioonkyo's parsers, comma-joined with a trailing comma. The shapes are
+# from those sources; the values are made up, as a receiver might word them, because neither
+# owner receiver has been asked yet.
+# IFA: input port, format, frequency, channels, listening mode, output channels, output
+# frequency, quartz lock, phase delay, phase, upmix. IFV: input port, resolution, color schema,
+# color depth, output port, resolution, color schema, color depth, picture mode, input HDR.
+SIGNAL_FIELDS: dict[str, dict[str, list[str]]] = {
+    "TX-NR6050": {
+        "IFA": [
+            "HDMI 2",
+            "Dolby TrueHD + Dolby Atmos",
+            "48 kHz",
+            "7.1 ch",
+            "Dolby Surround",
+            "5.1.2 ch",
+            "48 kHz",
+            "",
+            "",
+            "",
+            "",
+        ],
+        "IFV": [
+            "HDMI 2",
+            "3840x2160 60Hz",
+            "RGB",
+            "8bit",
+            "HDMI MAIN",
+            "3840x2160 60Hz",
+            "RGB",
+            "8bit",
+            "Through",
+            "HDR10",
+        ],
+    },
+    "TX-NR7100": {
+        "IFA": [
+            "HDMI 1",
+            "Dolby Digital Plus",
+            "48 kHz",
+            "5.1 ch",
+            "Dolby Surround",
+            "5.2.4 ch",
+            "48 kHz",
+            "",
+            "",
+            "",
+            "",
+        ],
+        "IFV": [
+            "HDMI 1",
+            "1920x1080 60Hz",
+            "YCbCr444",
+            "8bit",
+            "HDMI MAIN",
+            "1920x1080 60Hz",
+            "YCbCr444",
+            "8bit",
+            "Through",
+            "",
+        ],
+    },
+}
+
+
 def default_state(model: str = "TX-NR6050") -> dict[str, Any]:
     # Main zone on; MVL 0x50 = 80 raw -> displays 40.0 on a 0.5-step model.
     # Zone 2 in standby, its input following the main zone (SLZ 80).
@@ -154,6 +221,9 @@ def default_state(model: str = "TX-NR6050") -> dict[str, Any]:
         "NDN": "",
         "menu_path": (),  # folders opened (positions), not an eISCP code
         "NRI": nri_xml(model),
+        # The signal replies, as IFA/IFV values (a test edits one to change what it reports).
+        # A model without an entry is an older one: IFAQSTN gets N/A like any unknown command.
+        **{code: ",".join(fields) + "," for code, fields in SIGNAL_FIELDS.get(model, {}).items()},
     }
 
 
@@ -348,6 +418,8 @@ class FakeReceiver:
             return out  # nothing selected, or TRDN (Pandora can't go back): no reply
         if code not in state:
             return out + packet(f"{code}N/A")
+        if code in ("IFA", "IFV") and param != "QSTN":
+            return out + packet(f"{code}N/A")  # information, not a setting
         if code in ZONE_POWER and state[ZONE_POWER[code]] == "00" and param != "QSTN":
             if self.standby == "silent":
                 log.debug("   (in standby: ignored, no reply)")

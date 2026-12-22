@@ -14,6 +14,8 @@ import math
 import re
 from typing import Literal
 
+from typing_extensions import TypedDict
+
 # Input selector (SLI) codes, named after the TX-NR7100/6050 front-panel labels.
 # ASSUMPTION O-SOURCE-CODES
 # The Literal type becomes a JSON Schema "enum", so the model can only pick
@@ -260,3 +262,96 @@ def parse_setup_reply(value: str) -> dict[str, str]:
     if not _SETUP_FIELDS.fullmatch(value):
         return {}
     return {value[i : i + 2]: value[i + 2 : i + 5] for i in range(0, len(value), 5)}
+
+
+# --- audio and video signal information (IFA, IFV) ---------------------------------------
+# ASSUMPTION O-SIGNAL-INFO
+# IFAQSTN and IFVQSTN answer with comma-separated text and a trailing comma:
+#   IFA: audio input port, input signal format, input frequency, input channels, listening
+#        mode, output channels, output frequency, precision quartz lock system, auto phase
+#        control delay, auto phase control phase, upmix mode (at most 11 fields)
+#   IFV: video input port, input resolution, input color schema, input color depth, video
+#        output port, output resolution, output color schema, output color depth, picture
+#        mode, input HDR (at most 10 fields)
+# The text is whatever the receiver shows on its own display, so it is passed through
+# unchanged. A field the receiver left out is None; one it sent empty is "".
+# Fewer fields than listed are normal (trailing ones missing), so the parsers fill
+# the rest with None instead of failing.
+class AudioSignal(TypedDict):
+    audio_input_port: str | None
+    input_signal_format: str | None
+    input_frequency: str | None
+    input_channels: str | None
+    listening_mode: str | None  # the receiver's own text, unlike the LMD name in the zone status
+    output_channels: str | None
+    output_frequency: str | None
+    precision_quartz_lock_system: str | None
+    auto_phase_control_delay: str | None
+    auto_phase_control_phase: str | None
+    upmix_mode: str | None
+
+
+class VideoSignal(TypedDict):
+    video_input_port: str | None
+    input_resolution: str | None
+    input_color_schema: str | None
+    input_color_depth: str | None
+    video_output_port: str | None
+    output_resolution: str | None
+    output_color_schema: str | None
+    output_color_depth: str | None
+    picture_mode: str | None
+    input_hdr: str | None
+
+
+def _signal_fields(reply: str, count: int) -> list[str | None] | None:
+    """The reply's comma-separated fields, `count` of them: extra ones are dropped, missing
+    ones are None. None for a reply that carries nothing ("", "N/A", or only commas)."""
+    if reply in ("", "N/A"):
+        return None
+    parts = reply.split(",")
+    if parts[-1] == "":
+        parts.pop()  # the trailing comma
+    if not any(parts):
+        return None
+    fields: list[str | None] = list(parts[:count])
+    return fields + [None] * (count - len(fields))
+
+
+def parse_audio_info(reply: str) -> AudioSignal | None:
+    """The value of an IFA reply as named fields, or None when it says nothing."""
+    f = _signal_fields(reply, 11)
+    if f is None:
+        return None
+    return AudioSignal(
+        audio_input_port=f[0],
+        input_signal_format=f[1],
+        input_frequency=f[2],
+        input_channels=f[3],
+        listening_mode=f[4],
+        output_channels=f[5],
+        output_frequency=f[6],
+        precision_quartz_lock_system=f[7],
+        auto_phase_control_delay=f[8],
+        auto_phase_control_phase=f[9],
+        upmix_mode=f[10],
+    )
+
+
+def parse_video_info(reply: str) -> VideoSignal | None:
+    """The value of an IFV reply as named fields, or None when it says nothing."""
+    f = _signal_fields(reply, 10)
+    if f is None:
+        return None
+    return VideoSignal(
+        video_input_port=f[0],
+        input_resolution=f[1],
+        input_color_schema=f[2],
+        input_color_depth=f[3],
+        video_output_port=f[4],
+        output_resolution=f[5],
+        output_color_schema=f[6],
+        output_color_depth=f[7],
+        picture_mode=f[8],
+        input_hdr=f[9],
+    )
