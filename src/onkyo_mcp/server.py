@@ -781,6 +781,8 @@ async def onkyo_set_listening_mode(mode: ListeningMode, receiver: ReceiverArg = 
     <important_notes>
     - Applies only to the main zone (surround audio processing).
     - "direct" and "pure-audio" bypass DSP; "dolby-surround" and "dts-neural-x" upmix audio to spatial layouts.
+    - "straight-decode" plays the stream's own channels without upmixing; "dts-virtual-x" adds height effects
+      without height speakers.
     - Receiver may reject modes that are incompatible with the incoming audio stream.
     </important_notes>
     """

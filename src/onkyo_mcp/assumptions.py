@@ -165,8 +165,11 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
     Assumption(
         "O-LMD-CODES",
         "Listening-mode codes as named for 2021 models: 80 = Dolby Surround, 82 = DTS Neural:X, 03/05/06/0E = "
-        "the game modes (older models give the same codes other names).",
-        "onkyo-eiscp tables; all-ch-stereo (0C) seen on a TX-NR6050",
+        "the game modes (older models give the same codes other names). Status names every code in the read "
+        "table (CODE_MODES) and shows any other as a raw LMD code. Setting is limited to the modes in MODE_CODES, "
+        "which includes 17 = DTS Virtual:X and 40 = Straight Decode; a receiver without a mode answers N/A.",
+        "onkyo-eiscp tables, and the code list of aioonkyo 0.4.0 (ListeningModeParam, read as data, not a "
+        "dependency), which adds 17 and the newer names; all-ch-stereo (0C) seen on a TX-NR6050",
         "medium",
     ),
     Assumption(

@@ -25,12 +25,12 @@ It's one of four sibling servers with the same conventions (multi-device by name
 
 | Tool | Read-only | What it does |
 | --- | --- | --- |
-| `get_status` | yes | Every receiver and zone: power, volume (0-100), the zone's volume cap, mute, input; the main zone's listening mode; which zones are on the network player |
+| `get_status` | yes | Every receiver and zone: power, volume (0-100), the zone's volume cap, mute, input; the main zone's listening mode (about 70 modes are named, so a THX or Audyssey mode reads as a name, not a code; an unknown code shows raw); which zones are on the network player |
 | `set_power` | | Turn a zone on, or put it in standby |
 | `set_volume` | | Set a zone's volume (0.5 steps on newer models), lowered to the zone's cap if higher |
 | `set_mute` | | Mute or unmute a zone |
 | `set_input` | | A zone's input: `bd-dvd`, `game`, `cbl-sat`, `strm-box`, `pc`, `aux`, `tv`, `phono`, `cd`, `fm`, `am`, `net`, `bluetooth`; zones 2/3 also `same-as-main` |
-| `set_listening_mode` | | The main zone's mode: `stereo`, `direct`, `pure-audio`, `all-ch-stereo`, `full-mono`, `theater-dimensional`, `dolby-surround`, `dts-neural-x`, `game-rpg`, `game-action`, `game-rock`, `game-sports` |
+| `set_listening_mode` | | The main zone's mode: `stereo`, `direct`, `pure-audio`, `all-ch-stereo`, `full-mono`, `theater-dimensional`, `dolby-surround`, `dts-neural-x`, `dts-virtual-x`, `straight-decode`, `game-rpg`, `game-action`, `game-rock`, `game-sports` |
 | `select_net_service` | | Switch the network player to `pandora`, `spotify`, `deezer`, `tidal`, `amazon-music`, `airplay`, `tunein` or `music-server` |
 | `list_net_services` | yes | The services this receiver lists itself, and which of them the tools can select |
 | `get_now_playing` | yes | The network player's service, station, play state, title, artist, album, position |

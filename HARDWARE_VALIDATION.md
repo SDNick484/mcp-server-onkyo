@@ -222,12 +222,20 @@ only `bd-dvd` and `net` were seen on hardware. Note any input that lands on the 
 mcp-server-onkyo call set_listening_mode mode=dolby-surround receiver=Theater
 mcp-server-onkyo call set_listening_mode mode=dts-neural-x receiver=Theater
 mcp-server-onkyo call set_listening_mode mode=game-action receiver=Theater
+mcp-server-onkyo call set_listening_mode mode=dts-virtual-x receiver=Theater
+mcp-server-onkyo call set_listening_mode mode=straight-decode receiver=Theater
 mcp-server-onkyo call get_status receiver=Theater zone=main
 ```
 
 Expected: the display names each mode. A mode can be refused for the current input signal; that
 is an `N/A` and a clear error, not a contradiction. A mode that's accepted but shows a different
 name contradicts **O-LMD-CODES**: write down the name shown.
+
+`dts-virtual-x` (17) and `straight-decode` (40) are the newest settable modes and their names come
+from a table, not from these receivers. Also switch modes with the remote, then run `get_status`:
+any mode that shows as a raw `LMD..` code is missing from the read table, so write the code down
+and the name on the front panel. Names for codes in the table (for example `LMD0B`) come from the
+same table, so note any that disagree with the display.
 
 Confirms: **O-SOURCE-CODES**, **O-LMD-CODES**.
 
