@@ -17,6 +17,7 @@ fails, so keep the numbering if you edit this file.
 | One TCP connection per tool call, one tool call at a time per receiver | verified against simulator only | 2, 11 |
 | `doctor`, `doctor --dump` | verified against simulator only | 2-4 |
 | `doctor` reading Network Standby, zone speakers, and volume limits from the setup queries | verified against simulator only | 14 |
+| `get_status` reporting the audio and video signal (`IFAQSTN`, `IFVQSTN`) | verified against simulator only | 16 |
 | `get_status` covering every receiver and zone | verified against simulator only | 4 |
 | Per-zone volume caps (`max_volume.zone2`, `ONKYO_MAX_VOLUME_ZONE2`) | verified against simulator only | 6 |
 | N/A from a zone in standby explained as "in standby" | verified against simulator only | 7 |
@@ -367,6 +368,43 @@ nowhere; its raw value is in the dump (`SC512` on the TX-NR6050 is "5.1.2 ch").
 Confirms: **O-SETUP-QUERIES**, **O-SETUP-POWER** (`NS` is Network Standby; the other `sAPC` fields stay
 unread), **O-SETUP-SPEAKERS**, **O-SETUP-VOLUME** (the `MV` and `PV` names and the `MV` scale).
 
+## 16. Audio and video signal in `get_status`
+
+Step 15 is reserved for the receiver's own input list (issue #28), so this one is 16.
+
+`get_status` now asks the main zone for `IFAQSTN` (audio information) and `IFVQSTN` (video
+information) while it is on, and reports them as `signal`. Nobody has asked either of your receivers
+yet, so the reply shapes are the open part. Run it on each receiver with something playing, and keep the
+raw replies (the debug log is redacted of addresses):
+
+```sh
+mkdir -p captures
+mcp-server-onkyo call --debug get_status receiver=Theater zone=main 2> captures/signal-theater.log
+mcp-server-onkyo call --debug get_status receiver="Family Room" zone=main 2> captures/signal-family.log
+grep -E 'IF[AV]' captures/signal-*.log
+```
+
+Compare `signal` with what the receiver shows when you press its Display (info) button on the remote,
+which pages through the audio and video information. Try three sources if you can: a stereo source (a
+streaming service), a Dolby Atmos or TrueHD movie, and a 4K HDR source. Then:
+
+1. **Shape.** Does each raw reply look like comma-separated text ending in a comma, with the fields in
+   the order the README lists? Write down the raw `IFA` and `IFV` replies for each source. Fields the
+   receiver leaves empty come back as `""`, and a reply that stops early leaves the rest `null`.
+2. **Meaning.** Do `input_signal_format`, `input_channels` and `output_channels` match the on-screen
+   audio page (for example Dolby Atmos in, 5.1.2 out)? Do `input_resolution`, `output_resolution` and
+   `input_hdr` match the video page (for example 3840x2160 in, 3840x2160 out, HDR10)? A field in a
+   different position than the order says contradicts **O-SIGNAL-INFO**.
+3. **No signal.** Switch to an input with nothing connected (or stop the source), run `get_status`
+   again, and note whether `signal` is `null`, has empty fields, or says something else.
+4. **Standby and speed.** In standby `signal` is `null` and `IFA` is not even asked. While on, time the
+   call (`time mcp-server-onkyo call get_status ...`) and compare with step 4: write down how much the
+   two signal queries add (the TX-NR7100 took about 1.5 s per query in other steps). A receiver that ignores them costs at most 3 seconds, once.
+
+Confirms: **O-SIGNAL-INFO** (the field order, the trailing comma, and what an input with no signal
+reports). Mark it hardware-verified in `assumptions.py` only when the raw replies match; record
+a contradiction with what you saw in `note`.
+
 ---
 
 ## Which step confirms what
@@ -394,6 +432,7 @@ unread), **O-SETUP-SPEAKERS**, **O-SETUP-VOLUME** (the `MV` and `PV` names and t
 | `O-SETUP-POWER`   | 14   | medium            | `NS` against Network Standby in the setup menu            |
 | `O-SETUP-SPEAKERS` | 14  | high              | already hardware-verified; other `ZS` values are unknown  |
 | `O-SETUP-VOLUME`  | 14   | low               | the `MV` scale is the open part                           |
+| `O-SIGNAL-INFO`   | 16   | medium            | the raw `IFA` and `IFV` replies; step 15 is reserved      |
 
 ## What to send back if something fails
 

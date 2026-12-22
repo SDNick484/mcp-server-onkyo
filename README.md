@@ -25,7 +25,7 @@ It's one of four sibling servers with the same conventions (multi-device by name
 
 | Tool | Read-only | What it does |
 | --- | --- | --- |
-| `get_status` | yes | Every receiver and zone: power, volume (0-100), the zone's volume cap, mute, input; the main zone's listening mode (about 70 modes are named, so a THX or Audyssey mode reads as a name, not a code; an unknown code shows raw); which zones are on the network player |
+| `get_status` | yes | Every receiver and zone: power, volume (0-100), the zone's volume cap, mute, input; the main zone's listening mode (about 70 modes are named, so a THX or Audyssey mode reads as a name, not a code; an unknown code shows raw); while the main zone is on, the audio and video signal it is receiving and sending (input format and channels, output channels, input and output resolution, color, HDR), in the receiver's own words, or `signal: null` if it doesn't answer; which zones are on the network player |
 | `set_power` | | Turn a zone on, or put it in standby |
 | `set_volume` | | Set a zone's volume (0.5 steps on newer models), lowered to the zone's cap if higher |
 | `set_mute` | | Mute or unmute a zone |
@@ -515,6 +515,7 @@ implements it and nothing has confirmed it.
 | `O-MENU-LISTS` | high | hardware-verified |
 | `O-SOURCE-CODES` | medium | simulator-only |
 | `O-LMD-CODES` | medium | simulator-only |
+| `O-SIGNAL-INFO` | medium | simulator-only |
 | `O-SETUP-QUERIES` | high | hardware-verified |
 | `O-SETUP-POWER` | medium | simulator-only |
 | `O-SETUP-SPEAKERS` | high | hardware-verified |

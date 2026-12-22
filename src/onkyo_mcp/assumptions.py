@@ -173,6 +173,19 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         "medium",
     ),
     Assumption(
+        "O-SIGNAL-INFO",
+        "IFAQSTN and IFVQSTN answer with comma-separated text and a trailing comma: IFA has at most 11 fields "
+        "(audio input port, input signal format, input frequency, input channels, listening mode, output "
+        "channels, output frequency, precision quartz lock system, auto phase control delay, auto phase control "
+        "phase, upmix mode) and IFV at most 10 (video input port, input resolution, input color schema, input "
+        "color depth, video output port, output resolution, output color schema, output color depth, picture "
+        "mode, input HDR). Trailing fields may be missing, a reply may be N/A, and the text is the receiver's own "
+        "wording. Status passes it through, and shows signal null when the receiver doesn't answer in time.",
+        "the onkyo-eiscp tables, and aioonkyo 0.4.0's status parsers (read as data, not a dependency); neither "
+        "owner receiver has been asked",
+        "medium",
+    ),
+    Assumption(
         "O-SETUP-QUERIES",
         "The receiver's setup blocks answer sAPCQSTN, sCFCQSTN and sVLCQSTN on the eISCP port, with no login: "
         "the 4-character command, then fields of a 2-character key and a 3-character value. Fields differ by "
