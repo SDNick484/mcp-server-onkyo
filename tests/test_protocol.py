@@ -74,7 +74,32 @@ def test_listening_mode_literal_matches_code_table():
 
 
 def test_listening_mode_codes_are_unique():
-    assert len(CODE_MODES) == len(MODE_CODES)
+    assert len(set(MODE_CODES.values())) == len(MODE_CODES)
+
+
+def test_every_settable_mode_is_in_the_read_table_under_the_same_name():
+    # What we send must read back as the name the model used
+    for name, code in MODE_CODES.items():
+        assert CODE_MODES[code] == name
+
+
+def test_read_table_has_no_duplicate_names():
+    # Two codes with one name would make status ambiguous, and break the settable round trip
+    assert len(set(CODE_MODES.values())) == len(CODE_MODES)
+
+
+def test_read_table_codes_are_two_hex_digits():
+    for code in CODE_MODES:
+        assert len(code) == 2 and code == code.upper() and int(code, 16) >= 0
+
+
+def test_read_table_names_codes_the_receiver_reports_but_we_do_not_set():
+    # The owner's receivers can be switched with the remote to modes the tools do not offer
+    assert CODE_MODES["0B"] == "tv-logic"
+    assert CODE_MODES["17"] == "dts-virtual-x"
+    assert CODE_MODES["42"] == "thx-cinema"
+    assert CODE_MODES["FF"] == "auto-surround"
+    assert set(MODE_CODES.values()) < set(CODE_MODES)
 
 
 def test_decode_datagram_utf8():

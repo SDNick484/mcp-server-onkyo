@@ -136,6 +136,18 @@ async def test_get_status_unknown_input_shown_raw(client, receiver):
     assert zones(result)["main"]["input"] == "SLI2C"
 
 
+async def test_get_status_names_a_listening_mode_we_do_not_set(client, receiver):
+    receiver["LMD"] = "0B"  # TV Logic: the remote can select it, the tools do not offer it
+    result = await client.call_tool("onkyo_get_status", {})
+    assert zones(result)["main"]["listening_mode"] == "tv-logic"
+
+
+async def test_get_status_unknown_listening_mode_shown_raw(client, receiver):
+    receiver["LMD"] = "7E"  # in no table
+    result = await client.call_tool("onkyo_get_status", {})
+    assert zones(result)["main"]["listening_mode"] == "LMD7E"
+
+
 async def test_set_power(client, receiver):
     assert text(await client.call_tool("onkyo_set_power", {"state": "off"})) == "Power is now standby"
     assert receiver["PWR"] == "00"
@@ -190,6 +202,13 @@ async def test_set_listening_mode(client, receiver):
     result = await client.call_tool("onkyo_set_listening_mode", {"mode": "dolby-surround"})
     assert text(result) == "Listening mode is now dolby-surround"
     assert receiver["LMD"] == "80"
+
+
+async def test_set_listening_mode_new_modes_round_trip(client, receiver):
+    for mode, code in (("dts-virtual-x", "17"), ("straight-decode", "40")):
+        result = await client.call_tool("onkyo_set_listening_mode", {"mode": mode})
+        assert text(result) == f"Listening mode is now {mode}"
+        assert receiver["LMD"] == code
 
 
 async def test_set_listening_mode_rejected_by_receiver(client, receiver):

@@ -53,9 +53,18 @@ SOURCE_CODES: dict[str, str] = {
 # Reverse lookup, for turning the receiver's replies back into names
 CODE_SOURCES = {code: name for name, code in SOURCE_CODES.items()}
 
-# Listening mode (LMD) codes. Several codes have older and newer meanings in
-# onkyo-eiscp's table (80 = PLII Movie / Dolby Surround, 82 = Neo:6 Cinema /
-# DTS Neural:X, 03 = Film / Game-RPG); these names are the 2021-model ones.
+# Listening mode (LMD) codes. Reading and setting are separate tables:
+#
+# - CODE_MODES names every code the receiver can report, so status never shows
+#   a raw LMD code for a mode that is in the table. It covers aioonkyo 0.4.0's
+#   `ListeningModeParam` (read as data, not imported) plus what onkyo-eiscp
+#   has. Where a code has an older and a newer meaning, the name is the 2021
+#   model's (80 = Dolby Surround, 82 = DTS Neural:X, 03 = Game-RPG, 06 =
+#   Game-Rock, 0E = Game-Sports); an alias in a comment is the other meaning.
+# - ListeningMode and MODE_CODES are the modes onkyo_set_listening_mode offers.
+#   They are a subset: only modes a 2021 or later model has. A model that has
+#   not got one answers N/A, which the tool reports. Add a mode here only after
+#   it is in the read table, and name it the same.
 # ASSUMPTION O-LMD-CODES
 ListeningMode = Literal[
     "stereo",
@@ -66,6 +75,8 @@ ListeningMode = Literal[
     "theater-dimensional",
     "dolby-surround",
     "dts-neural-x",
+    "dts-virtual-x",
+    "straight-decode",
     "game-rpg",
     "game-action",
     "game-rock",
@@ -80,12 +91,88 @@ MODE_CODES: dict[str, str] = {
     "theater-dimensional": "0D",
     "dolby-surround": "80",
     "dts-neural-x": "82",
+    "dts-virtual-x": "17",
+    "straight-decode": "40",
     "game-rpg": "03",
     "game-action": "05",
     "game-rock": "06",
     "game-sports": "0E",
 }
-CODE_MODES = {code: name for name, code in MODE_CODES.items()}
+CODE_MODES: dict[str, str] = {
+    "00": "stereo",
+    "01": "direct",
+    "02": "surround",
+    "03": "game-rpg",  # older models: Film
+    "04": "thx",
+    "05": "game-action",  # older models: Action
+    "06": "game-rock",  # older models: Musical
+    "07": "mono-movie",
+    "08": "orchestra",  # also Classical
+    "09": "unplugged",
+    "0A": "studio-mix",  # also Entertainment Show
+    "0B": "tv-logic",  # also Drama
+    "0C": "all-ch-stereo",  # also Extended Stereo
+    "0D": "theater-dimensional",  # also Front Stage Surround
+    "0E": "game-sports",  # older models: Enhanced 7 / Sports
+    "0F": "mono",
+    "11": "pure-audio",  # also Pure Direct
+    "12": "multiplex",
+    "13": "full-mono",  # also Mono Music
+    "14": "dolby-virtual",  # also Surround Enhancer
+    "15": "dts-surround-sensation",
+    "16": "audyssey-dsx",
+    "17": "dts-virtual-x",  # not in onkyo-eiscp
+    "1F": "whole-house",  # also Multi Zone Music
+    "23": "stage-japan",  # Japan genre control
+    "25": "action-japan",
+    "26": "music-japan",
+    "2E": "sports-japan",
+    "40": "straight-decode",  # also 5.1 Ch Surround
+    "41": "dolby-ex-dts-es",
+    "42": "thx-cinema",
+    "43": "thx-surround-ex",
+    "44": "thx-music",
+    "45": "thx-games",
+    "50": "thx-u2-s2-i-s-cinema",
+    "51": "thx-u2-s2-i-s-music",
+    "52": "thx-u2-s2-i-s-games",
+    "80": "dolby-surround",  # older models: PLII/PLIIx Movie
+    "81": "pliix-music",
+    "82": "dts-neural-x",  # older models: Neo:6 / Neo:X Cinema
+    "83": "neo-x-music",
+    "84": "dolby-surround-thx-cinema",  # older models: PLII/PLIIx THX Cinema
+    "85": "dts-neural-x-thx-cinema",  # older models: Neo:6 / Neo:X THX Cinema
+    "86": "pliix-game",
+    "87": "neural-surr",
+    "88": "neural-thx-surround",
+    "89": "dolby-surround-thx-games",
+    "8A": "dts-neural-x-thx-games",
+    "8B": "dolby-surround-thx-music",
+    "8C": "dts-neural-x-thx-music",
+    "8D": "neural-thx-cinema",
+    "8E": "neural-thx-music",
+    "8F": "neural-thx-games",
+    "90": "pliiz-height",
+    "91": "neo6-cinema-dts-surround-sensation",
+    "92": "neo6-music-dts-surround-sensation",
+    "93": "neural-digital-music",
+    "94": "pliiz-height-thx-cinema",
+    "95": "pliiz-height-thx-music",
+    "96": "pliiz-height-thx-games",
+    "97": "pliiz-height-thx-u2-s2-cinema",
+    "98": "pliiz-height-thx-u2-s2-music",
+    "99": "pliiz-height-thx-u2-s2-games",
+    "9A": "neo-x-game",
+    "A0": "pliix-movie-audyssey-dsx",
+    "A1": "pliix-music-audyssey-dsx",
+    "A2": "pliix-game-audyssey-dsx",
+    "A3": "neo6-cinema-audyssey-dsx",
+    "A4": "neo6-music-audyssey-dsx",
+    "A5": "neural-surround-audyssey-dsx",
+    "A6": "neural-digital-music-audyssey-dsx",
+    "A7": "dolby-ex-audyssey-dsx",
+    "FF": "auto-surround",
+}
 
 # Network services (NSV codes): the services the Onkyo Controller app offers
 # for a TX-NR6050/7100, plus TuneIn and the music server (DLNA), which both
