@@ -25,24 +25,24 @@ It's one of four sibling servers with the same conventions (multi-device by name
 
 | Tool | Read-only | What it does |
 | --- | --- | --- |
-| `get_status` | yes | Every receiver and zone: power, volume (0-100), the zone's volume cap, mute, input; the main zone's listening mode (about 70 modes are named, so a THX or Audyssey mode reads as a name, not a code; an unknown code shows raw); while the main zone is on, the audio and video signal it is receiving and sending (input format and channels, output channels, input and output resolution, color, HDR), in the receiver's own words, or `signal: null` if it doesn't answer; which zones are on the network player |
-| `set_power` | | Turn a zone on, or put it in standby |
-| `set_volume` | | Set a zone's volume (0.5 steps on newer models), lowered to the zone's cap if higher |
-| `set_mute` | | Mute or unmute a zone |
-| `set_input` | | A zone's input: `bd-dvd`, `game`, `cbl-sat`, `strm-box`, `pc`, `aux`, `tv`, `phono`, `cd`, `fm`, `am`, `net`, `bluetooth`; zones 2/3 also `same-as-main` |
-| `set_listening_mode` | | The main zone's mode: `stereo`, `direct`, `pure-audio`, `all-ch-stereo`, `full-mono`, `theater-dimensional`, `dolby-surround`, `dts-neural-x`, `dts-virtual-x`, `straight-decode`, `game-rpg`, `game-action`, `game-rock`, `game-sports` |
-| `select_net_service` | | Switch the network player to `pandora`, `spotify`, `deezer`, `tidal`, `amazon-music`, `airplay`, `tunein` or `music-server` |
-| `list_net_services` | yes | The services this receiver lists itself, and which of them the tools can select |
-| `get_now_playing` | yes | The network player's service, station, play state, title, artist, album, position |
-| `list_stations` | | A service's menu: what can be played, and folders (refuses to open a different service, which would stop the music, unless `interrupt=true`) |
-| `play_station` | | Play a station or track by (part of its) name, optionally inside `folder` |
-| `control_playback` | | Play, pause, stop, next, previous |
-| `discover_receivers` | yes | UDP broadcast: each receiver's address, model, port and MAC |
+| `onkyo_get_status` | yes | Every receiver and zone: power, volume (0-100), the zone's volume cap, mute, input; the main zone's listening mode (about 70 modes are named, so a THX or Audyssey mode reads as a name, not a code; an unknown code shows raw); while the main zone is on, the audio and video signal it is receiving and sending (input format and channels, output channels, input and output resolution, color, HDR), in the receiver's own words, or `signal: null` if it doesn't answer; which zones are on the network player |
+| `onkyo_set_power` | | Turn a zone on, or put it in standby |
+| `onkyo_set_volume` | | Set a zone's volume (0.5 steps on newer models), lowered to the zone's cap if higher |
+| `onkyo_set_mute` | | Mute or unmute a zone |
+| `onkyo_set_input` | | A zone's input: `bd-dvd`, `game`, `cbl-sat`, `strm-box`, `pc`, `aux`, `tv`, `phono`, `cd`, `fm`, `am`, `net`, `bluetooth`; zones 2/3 also `same-as-main` |
+| `onkyo_set_listening_mode` | | The main zone's mode: `stereo`, `direct`, `pure-audio`, `all-ch-stereo`, `full-mono`, `theater-dimensional`, `dolby-surround`, `dts-neural-x`, `dts-virtual-x`, `straight-decode`, `game-rpg`, `game-action`, `game-rock`, `game-sports` |
+| `onkyo_select_net_service` | | Switch the network player to `pandora`, `spotify`, `deezer`, `tidal`, `amazon-music`, `airplay`, `tunein` or `music-server` |
+| `onkyo_list_net_services` | yes | The services this receiver lists itself, and which of them the tools can select |
+| `onkyo_get_now_playing` | yes | The network player's service, station, play state, title, artist, album, position |
+| `onkyo_list_stations` | | A service's menu: what can be played, and folders (refuses to open a different service, which would stop the music, unless `interrupt=true`) |
+| `onkyo_play_station` | | Play a station or track by (part of its) name, optionally inside `folder` |
+| `onkyo_control_playback` | | Play, pause, stop, next, previous |
+| `onkyo_discover_receivers` | yes | UDP broadcast: each receiver's address, model, port and MAC |
 
 **Arguments shared by the tools.** `receiver` is a configured name (case, spaces and punctuation
 ignored: `family-room` = `Family Room`) or an address. With one receiver configured it can be
 left out. With several, a setter without it is **refused, never guessed**: the error names the
-receivers so the model can ask you. `get_status` without it covers them all. `zone` is `main`
+receivers so the model can ask you. `onkyo_get_status` without it covers them all. `zone` is `main`
 (the default), `zone2` or `zone3`.
 
 **Results.** Read-only tools return typed JSON (each tool's `outputSchema`). Every setter returns
@@ -56,17 +56,17 @@ the same `ActionResult` shape as the sibling servers:
 
 `outcome` is `done` or `dry_run`; `sent` is the eISCP commands that change something. Failures
 are MCP errors (`isError: true`) with a sentence that says what to do: `Zone 2 of Theater
-(192.0.2.20) is in standby. Turn it on with set_power with zone='zone2' first.`
+(192.0.2.20) is in standby. Turn it on with onkyo_set_power with zone='zone2' first.`
 
 **Annotations.** Read-only tools are marked `readOnlyHint`. Setters are non-destructive and
-idempotent (volume 30 twice is volume 30), so clients may retry them; `control_playback` isn't
-idempotent ("next" twice skips two tracks). `discover_receivers` is the one open-world tool, since
-it lists whatever answers a broadcast. `list_stations` is marked as a setter, not read-only:
+idempotent (volume 30 twice is volume 30), so clients may retry them; `onkyo_control_playback` isn't
+idempotent ("next" twice skips two tracks). `onkyo_discover_receivers` is the one open-world tool, since
+it lists whatever answers a broadcast. `onkyo_list_stations` is marked as a setter, not read-only:
 browsing moves the receiver's on-screen menu.
 
 **Authorization tiers.** Every tool has a tier: `read` (the four read-only tools), `power-off`,
 `everyday` (the other setters), or `costly` (a chore to undo, so it asks the person to confirm first).
-`set_power` is `power-off` when `state` is `off` and `everyday` otherwise. **None is costly; no tool asks
+`onkyo_set_power` is `power-off` when `state` is `off` and `everyday` otherwise. **None is costly; no tool asks
 for confirmation.** Who may use which tier, and the two settings below, are in
 [HTTP and Cloudflare Access](#http-and-cloudflare-access).
 
@@ -94,10 +94,10 @@ tables and haven't been tried: neither receiver here has a working Zone 3.
 
 A receiver has **one** network player, heard in every zone whose input is `net`. The commands
 that drive it (`NSV`, `NLS`, `NTC`) don't name a zone, so Zone 2 can't play Pandora while the
-main zone plays TuneIn. The tools say so: `set_input source=net` warns when another zone is
-already on `net`, and `select_net_service` warns when nobody will hear it or several zones will.
+main zone plays TuneIn. The tools say so: `onkyo_set_input source=net` warns when another zone is
+already on `net`, and `onkyo_select_net_service` warns when nobody will hear it or several zones will.
 
-Folders: `list_stations` and `play_station` take a `folder` path, e.g. TuneIn's `["My Presets"]`
+Folders: `onkyo_list_stations` and `onkyo_play_station` take a `folder` path, e.g. TuneIn's `["My Presets"]`
 or a music server's `["MiniDLNA", "Music", "Album", "21"]` (part of each name is enough). Long
 menus are read 100 items at a time. A signed-out service opens a sign-in popup instead of its
 menu; the tools quote it ("TIDAL Login") and say to sign in with the Onkyo Controller app.
@@ -141,13 +141,13 @@ can be one request:
 The model then calls, in order (tool names as of these versions):
 
 ```
-harmony.start_activity   activity="Watch Shield"            # TV and receiver on, inputs switched
-shieldtv.launch_app      app="plex"
-onkyo.get_status         receiver="Theater"                  # confirm Harmony left it on strm-box
-onkyo.set_input          receiver="Theater" source="strm-box"   # only if it didn't
-onkyo.set_listening_mode receiver="Theater" mode="dolby-surround"
-onkyo.set_volume         receiver="Theater" level=45         # capped server-side if above the cap
-onkyo.set_power          receiver="Family Room" zone="zone2" state="off"
+harmony_start_activity    activity="Watch Shield"               # TV and receiver on, inputs switched
+shield_launch_app         app="plex"
+onkyo_get_status          receiver="Theater"                    # confirm Harmony left it on strm-box
+onkyo_set_input           receiver="Theater" source="strm-box"  # only if it didn't
+onkyo_set_listening_mode  receiver="Theater" mode="dolby-surround"
+onkyo_set_volume          receiver="Theater" level=45           # capped server-side if above the cap
+onkyo_set_power           receiver="Family Room" zone="zone2" state="off"
 ```
 
 Two things make this safe to hand to a model: every server refuses to guess a device when there
@@ -363,36 +363,36 @@ model would. This is real output:
 
 ```
 $ export ONKYO_CONFIG_DIR=/tmp/sim
-$ mcp-server-onkyo call set_power state=on
-Error executing tool set_power: Several receivers are configured: Family Room (127.0.0.1:35405),
+$ mcp-server-onkyo call onkyo_set_power state=on
+Error executing tool onkyo_set_power: Several receivers are configured: Family Room (127.0.0.1:35405),
 Theater (127.0.0.1:35339). Pass the one you mean as `receiver` (its name or address); call
-get_status without one to see them all.
+onkyo_get_status without one to see them all.
 
-$ mcp-server-onkyo call set_power state=on receiver=family-room zone=zone2
+$ mcp-server-onkyo call onkyo_set_power state=on receiver=family-room zone=zone2
 { "receiver": "Family Room", "zone": "zone2", "outcome": "done",
   "detail": "Zone 2: Power is now on", "sent": ["ZPW01"],
   "warnings": ["Some receivers need about 15 seconds to start up before they accept other commands."] }
 
-$ mcp-server-onkyo call set_input source=net receiver=family-room zone=zone2
+$ mcp-server-onkyo call onkyo_set_input source=net receiver=family-room zone=zone2
 { ..., "detail": "Zone 2: Input is now net", "sent": ["SLZ2B"], "warnings": [] }
 
-$ mcp-server-onkyo call play_station station=pearl receiver=family-room
+$ mcp-server-onkyo call onkyo_play_station station=pearl receiver=family-room
 { ..., "detail": "Playing Pearl Jam Radio on pandora", "sent": ["NSV040", "NLSI00003"] }
 
-$ mcp-server-onkyo call set_volume level=90 receiver=family-room zone=zone2
+$ mcp-server-onkyo call onkyo_set_volume level=90 receiver=family-room zone=zone2
 { ..., "detail": "Zone 2: Volume is now 75.0", "sent": ["ZVL96"],
   "warnings": ["Requested 90, capped at 75 (the owner's limit for this zone)."] }
 
-$ mcp-server-onkyo call set_input source=net receiver=family-room
+$ mcp-server-onkyo call onkyo_set_input source=net receiver=family-room
 { ..., "detail": "Input is now net", "sent": ["SLI2B"],
   "warnings": ["It now plays the same network audio as Zone 2: a receiver has one network
   player, so changing the service or station changes it in every zone on \"net\"."] }
 
-$ mcp-server-onkyo call set_volume level=30 receiver=theater zone=zone2
-Error executing tool set_volume: Zone 2 of Theater (127.0.0.1) has no volume control
+$ mcp-server-onkyo call onkyo_set_volume level=30 receiver=theater zone=zone2
+Error executing tool onkyo_set_volume: Zone 2 of Theater (127.0.0.1) has no volume control
 (fixed-level output, or its outputs are used for other speakers).
 
-$ mcp-server-onkyo call --dry-run set_volume level=40 receiver=theater
+$ mcp-server-onkyo call --dry-run onkyo_set_volume level=40 receiver=theater
 { "receiver": "Theater", "zone": "main", "outcome": "dry_run",
   "detail": "DRY RUN, nothing sent: would set Main zone volume to 40.0", "sent": ["MVL50"] }
 ```
@@ -410,7 +410,7 @@ $ mcp-server-onkyo call --dry-run set_volume level=40 receiver=theater
   mixing replies or opening many connections.
 - **Only queries are retried.** A query dropped mid-exchange is asked again on a fresh
   connection; a setter never is (it may have been applied).
-- **Not stopping the music by accident.** `list_stations` won't open a different service (which
+- **Not stopping the music by accident.** `onkyo_list_stations` won't open a different service (which
   stops what's playing) unless `interrupt=true`, and the description tells the model to ask.
 - **Dry run** reads everything and sends nothing that changes anything; results say
   `"outcome": "dry_run"` and list what would have been sent.

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- README.md and HARDWARE_VALIDATION.md use the tools' real names (`onkyo_set_power`, not `set_power`), so the example `call` commands work. A test keeps them in step with the server.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

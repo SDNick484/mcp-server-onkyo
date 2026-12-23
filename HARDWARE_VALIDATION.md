@@ -17,8 +17,8 @@ fails, so keep the numbering if you edit this file.
 | One TCP connection per tool call, one tool call at a time per receiver | verified against simulator only | 2, 11 |
 | `doctor`, `doctor --dump` | verified against simulator only | 2-4 |
 | `doctor` reading Network Standby, zone speakers, and volume limits from the setup queries | verified against simulator only | 14 |
-| `get_status` reporting the audio and video signal (`IFAQSTN`, `IFVQSTN`) | verified against simulator only | 16 |
-| `get_status` covering every receiver and zone | verified against simulator only | 4 |
+| `onkyo_get_status` reporting the audio and video signal (`IFAQSTN`, `IFVQSTN`) | verified against simulator only | 16 |
+| `onkyo_get_status` covering every receiver and zone | verified against simulator only | 4 |
 | Per-zone volume caps (`max_volume.zone2`, `ONKYO_MAX_VOLUME_ZONE2`) | verified against simulator only | 6 |
 | N/A from a zone in standby explained as "in standby" | verified against simulator only | 7 |
 | Shared network player warnings | verified against simulator only | 9 |
@@ -117,10 +117,10 @@ them, in `~/.config/mcp-server-onkyo/config.json`:
 
 ```sh
 mcp-server-onkyo doctor
-mcp-server-onkyo call set_power state=on
+mcp-server-onkyo call onkyo_set_power state=on
 ```
 
-Expected: `doctor` checks both by name. The `set_power` without `receiver` must **fail** with
+Expected: `doctor` checks both by name. The `onkyo_set_power` without `receiver` must **fail** with
 `Several receivers are configured: Family Room (...), Theater (...)` and change nothing.
 
 `doctor` sends PWRQSTN, NRIQSTN and every zone's power query over **one** connection, so a pass
@@ -134,14 +134,14 @@ Confirms: **O-FRAMING**, **O-PUSHES** (re-check), **O-MULTI-COMMAND**.
 
 ```sh
 mcp-server-onkyo doctor --dump captures/
-mcp-server-onkyo call list_net_services receiver=Theater
+mcp-server-onkyo call onkyo_list_net_services receiver=Theater
 ```
 
 Expected: `captures/Family_Room.json` and `captures/Theater.json`, each with the receiver's NRI
 XML. Look at the TX-NR7100's `<zonelist>`: the simulator assumes its Zone 2 (driving height
 speakers) appears as `volmax="0"`. If it says `value="1" volmax="100"` instead, record it: the
 server will then offer Zone 2 volume on that receiver and get `N/A` (step 7 explains that
-case). `list_net_services` should list one entry per `<netservice value="1">` in the XML, with
+case). `onkyo_list_net_services` should list one entry per `<netservice value="1">` in the XML, with
 the names the receiver uses.
 
 Confirms: **O-NRI-ZONES** (the TX-NR7100 part), **O-NRI-SERVICES**.
@@ -149,8 +149,8 @@ Confirms: **O-NRI-ZONES** (the TX-NR7100 part), **O-NRI-SERVICES**.
 ## 4. Zones and status
 
 ```sh
-mcp-server-onkyo call get_status
-mcp-server-onkyo call get_status receiver=Theater zone=zone3
+mcp-server-onkyo call onkyo_get_status
+mcp-server-onkyo call onkyo_get_status receiver=Theater zone=zone3
 ```
 
 Expected: the first lists both receivers, every zone each has, with power, volume, `volume_cap`
@@ -166,22 +166,22 @@ Confirms: **O-ZONE2-CODES** (re-check).
 ## 5. Dry run
 
 ```sh
-mcp-server-onkyo call --dry-run set_volume level=40 receiver="Family Room"
-mcp-server-onkyo call --dry-run set_input source=net receiver=Theater
-mcp-server-onkyo call get_status receiver="Family Room"
+mcp-server-onkyo call --dry-run onkyo_set_volume level=40 receiver="Family Room"
+mcp-server-onkyo call --dry-run onkyo_set_input source=net receiver=Theater
+mcp-server-onkyo call onkyo_get_status receiver="Family Room"
 ```
 
 Expected: `"outcome": "dry_run"`, `"detail": "DRY RUN, nothing sent: would ..."` and the command
-in `sent` (e.g. `MVL50`). The front panels don't change, and `get_status` shows the old volume.
+in `sent` (e.g. `MVL50`). The front panels don't change, and `onkyo_get_status` shows the old volume.
 
 Confirms: no assumption (dry run never reaches the wire); it confirms the feature.
 
 ## 6. Volume, caps, and 0.5 steps
 
 ```sh
-mcp-server-onkyo call set_volume level=30.5 receiver="Family Room"
-mcp-server-onkyo call set_power state=on receiver="Family Room" zone=zone2
-mcp-server-onkyo call set_volume level=90 receiver="Family Room" zone=zone2
+mcp-server-onkyo call onkyo_set_volume level=30.5 receiver="Family Room"
+mcp-server-onkyo call onkyo_set_power state=on receiver="Family Room" zone=zone2
+mcp-server-onkyo call onkyo_set_volume level=90 receiver="Family Room" zone=zone2
 ```
 
 Expected: the front panel shows **30.5**. Zone 2 comes on, then `"detail": "Zone 2: Volume is
@@ -193,39 +193,39 @@ Confirms: **O-VOLUME-STEPS** (re-check), per-zone caps.
 ## 7. Standby
 
 ```sh
-mcp-server-onkyo call set_power state=off receiver="Family Room" zone=zone2
-mcp-server-onkyo call set_volume level=20 receiver="Family Room" zone=zone2
-mcp-server-onkyo call set_input source=net receiver="Family Room" zone=zone2
-mcp-server-onkyo call set_power state=off receiver=Theater
-mcp-server-onkyo call set_volume level=20 receiver=Theater
+mcp-server-onkyo call onkyo_set_power state=off receiver="Family Room" zone=zone2
+mcp-server-onkyo call onkyo_set_volume level=20 receiver="Family Room" zone=zone2
+mcp-server-onkyo call onkyo_set_input source=net receiver="Family Room" zone=zone2
+mcp-server-onkyo call onkyo_set_power state=off receiver=Theater
+mcp-server-onkyo call onkyo_set_volume level=20 receiver=Theater
 ```
 
-Expected: both `set_volume` calls fail with `... is in standby. Turn it on with set_power ...
+Expected: both `onkyo_set_volume` calls fail with `... is in standby. Turn it on with onkyo_set_power ...
 first.` The TX-NR6050 gets there through an `N/A` reply, the TX-NR7100 through silence (so its
-call takes about the timeout, 5 s). The `set_input` on the TX-NR6050's Zone 2 in standby
+call takes about the timeout, 5 s). The `onkyo_set_input` on the TX-NR6050's Zone 2 in standby
 **succeeds** (`Zone 2: Input is now net`), which the simulator models from what you saw earlier.
 
 Confirms: **O-STANDBY-SILENT** (both behaviors, now with the new error path).
 
 ## 8. Inputs and listening modes
 
-Turn the main zones back on (`set_power state=on receiver=...`), then for each input that has
+Turn the main zones back on (`onkyo_set_power state=on receiver=...`), then for each input that has
 something connected:
 
 ```sh
-mcp-server-onkyo call set_input source=<input> receiver="Family Room"
+mcp-server-onkyo call onkyo_set_input source=<input> receiver="Family Room"
 ```
 
 Expected: the front panel shows the matching input. The codes come from the onkyo-eiscp tables;
 only `bd-dvd` and `net` were seen on hardware. Note any input that lands on the wrong label.
 
 ```sh
-mcp-server-onkyo call set_listening_mode mode=dolby-surround receiver=Theater
-mcp-server-onkyo call set_listening_mode mode=dts-neural-x receiver=Theater
-mcp-server-onkyo call set_listening_mode mode=game-action receiver=Theater
-mcp-server-onkyo call set_listening_mode mode=dts-virtual-x receiver=Theater
-mcp-server-onkyo call set_listening_mode mode=straight-decode receiver=Theater
-mcp-server-onkyo call get_status receiver=Theater zone=main
+mcp-server-onkyo call onkyo_set_listening_mode mode=dolby-surround receiver=Theater
+mcp-server-onkyo call onkyo_set_listening_mode mode=dts-neural-x receiver=Theater
+mcp-server-onkyo call onkyo_set_listening_mode mode=game-action receiver=Theater
+mcp-server-onkyo call onkyo_set_listening_mode mode=dts-virtual-x receiver=Theater
+mcp-server-onkyo call onkyo_set_listening_mode mode=straight-decode receiver=Theater
+mcp-server-onkyo call onkyo_get_status receiver=Theater zone=main
 ```
 
 Expected: the display names each mode. A mode can be refused for the current input signal; that
@@ -233,7 +233,7 @@ is an `N/A` and a clear error, not a contradiction. A mode that's accepted but s
 name contradicts **O-LMD-CODES**: write down the name shown.
 
 `dts-virtual-x` (17) and `straight-decode` (40) are the newest settable modes and their names come
-from a table, not from these receivers. Also switch modes with the remote, then run `get_status`:
+from a table, not from these receivers. Also switch modes with the remote, then run `onkyo_get_status`:
 any mode that shows as a raw `LMD..` code is missing from the read table, so write the code down
 and the name on the front panel. Names for codes in the table (for example `LMD0B`) come from the
 same table, so note any that disagree with the display.
@@ -243,14 +243,14 @@ Confirms: **O-SOURCE-CODES**, **O-LMD-CODES**.
 ## 9. The shared network player
 
 ```sh
-mcp-server-onkyo call set_input source=net receiver="Family Room"
-mcp-server-onkyo call set_input source=net receiver="Family Room" zone=zone2   # Zone 2 on first
-mcp-server-onkyo call play_station station="<one of your Pandora stations>" receiver="Family Room"
+mcp-server-onkyo call onkyo_set_input source=net receiver="Family Room"
+mcp-server-onkyo call onkyo_set_input source=net receiver="Family Room" zone=zone2   # Zone 2 on first
+mcp-server-onkyo call onkyo_play_station station="<one of your Pandora stations>" receiver="Family Room"
 ```
 
-Expected: the second `set_input` warns `It now plays the same network audio as Main zone ...`,
+Expected: the second `onkyo_set_input` warns `It now plays the same network audio as Main zone ...`,
 and both rooms play the station. Then give Zone 2 a different input
-(`set_input source=same-as-main ... zone=zone2` or any other) and confirm the main zone keeps
+(`onkyo_set_input source=same-as-main ... zone=zone2` or any other) and confirm the main zone keeps
 playing. If two zones on "net" ever play different things, **O-NET-SHARED is contradicted**.
 
 Confirms: **O-NET-SHARED**.
@@ -258,8 +258,8 @@ Confirms: **O-NET-SHARED**.
 ## 10. Music server
 
 ```sh
-mcp-server-onkyo call list_stations service=music-server receiver="Family Room" interrupt=true
-mcp-server-onkyo call list_stations service=music-server folder='["MiniDLNA"]' receiver="Family Room"
+mcp-server-onkyo call onkyo_list_stations service=music-server receiver="Family Room" interrupt=true
+mcp-server-onkyo call onkyo_list_stations service=music-server folder='["MiniDLNA"]' receiver="Family Room"
 ```
 
 Expected: the server's folders, as on the receiver's screen. This re-checks **O-MENU-LISTS** and
@@ -271,7 +271,7 @@ With the Onkyo Controller app open on your phone (it holds its own connection), 
 parallel:
 
 ```sh
-mcp-server-onkyo call get_status receiver=Theater & mcp-server-onkyo call get_status receiver=Theater; wait
+mcp-server-onkyo call onkyo_get_status receiver=Theater & mcp-server-onkyo call onkyo_get_status receiver=Theater; wait
 ```
 
 Expected: both succeed. These are two processes, so they open two connections, plus the app's
@@ -292,7 +292,7 @@ In Claude Code:
    step 3.
 2. `/mcp__onkyo__play_music zone2 pandora` (prompt arguments are positional: room, service,
    station, volume) plays a Pandora station in Zone 2. "zone2" names no receiver, so the model
-   should work out from `get_status` that only Family Room has a usable Zone 2, or ask.
+   should work out from `onkyo_get_status` that only Family Room has a usable Zone 2, or ask.
 3. `/mcp__onkyo__all_off` puts every zone that is on into standby.
 
 Confirms: the features (resources, prompts); no assumption.
@@ -326,7 +326,7 @@ curl -si https://<public host>/onkyo/mcp | head -1       # expect: a redirect to
 curl -si -H 'Host: <public host>' http://127.0.0.1:8711/onkyo/mcp | head -1   # expect: 403 (no JWT)
 ```
 
-Then add `https://<public host>/onkyo/mcp` as a custom connector in Claude and call `get_status`.
+Then add `https://<public host>/onkyo/mcp` as a custom connector in Claude and call `onkyo_get_status`.
 `/var/log/mcp-server-onkyo/server.log` should show the request with addresses redacted and no
 JWT.
 
@@ -356,7 +356,7 @@ menu, run `doctor` again, and record both. Restore the setting afterwards.
 
 Then repeat in two situations nobody has tried yet, and record what `doctor` shows:
 
-1. **Standby.** Put the receiver in standby (`mcp-server-onkyo call set_power state=off`), wait for it to
+1. **Standby.** Put the receiver in standby (`mcp-server-onkyo call onkyo_set_power state=off`), wait for it to
    settle, run `doctor`. Do the three queries answer, or are the checks skipped?
 2. **Right after power-on.** Power it on and run `doctor` at once, and again after 15 seconds. The
    TX-NR7100 ignores setters for a while after power-on; do the queries answer in that time?
@@ -368,19 +368,19 @@ nowhere; its raw value is in the dump (`SC512` on the TX-NR6050 is "5.1.2 ch").
 Confirms: **O-SETUP-QUERIES**, **O-SETUP-POWER** (`NS` is Network Standby; the other `sAPC` fields stay
 unread), **O-SETUP-SPEAKERS**, **O-SETUP-VOLUME** (the `MV` and `PV` names and the `MV` scale).
 
-## 16. Audio and video signal in `get_status`
+## 16. Audio and video signal in `onkyo_get_status`
 
 Step 15 is reserved for the receiver's own input list (issue #28), so this one is 16.
 
-`get_status` now asks the main zone for `IFAQSTN` (audio information) and `IFVQSTN` (video
+`onkyo_get_status` now asks the main zone for `IFAQSTN` (audio information) and `IFVQSTN` (video
 information) while it is on, and reports them as `signal`. Nobody has asked either of your receivers
 yet, so the reply shapes are the open part. Run it on each receiver with something playing, and keep the
 raw replies (the debug log is redacted of addresses):
 
 ```sh
 mkdir -p captures
-mcp-server-onkyo call --debug get_status receiver=Theater zone=main 2> captures/signal-theater.log
-mcp-server-onkyo call --debug get_status receiver="Family Room" zone=main 2> captures/signal-family.log
+mcp-server-onkyo call --debug onkyo_get_status receiver=Theater zone=main 2> captures/signal-theater.log
+mcp-server-onkyo call --debug onkyo_get_status receiver="Family Room" zone=main 2> captures/signal-family.log
 grep -E 'IF[AV]' captures/signal-*.log
 ```
 
@@ -395,10 +395,10 @@ streaming service), a Dolby Atmos or TrueHD movie, and a 4K HDR source. Then:
    audio page (for example Dolby Atmos in, 5.1.2 out)? Do `input_resolution`, `output_resolution` and
    `input_hdr` match the video page (for example 3840x2160 in, 3840x2160 out, HDR10)? A field in a
    different position than the order says contradicts **O-SIGNAL-INFO**.
-3. **No signal.** Switch to an input with nothing connected (or stop the source), run `get_status`
+3. **No signal.** Switch to an input with nothing connected (or stop the source), run `onkyo_get_status`
    again, and note whether `signal` is `null`, has empty fields, or says something else.
 4. **Standby and speed.** In standby `signal` is `null` and `IFA` is not even asked. While on, time the
-   call (`time mcp-server-onkyo call get_status ...`) and compare with step 4: write down how much the
+   call (`time mcp-server-onkyo call onkyo_get_status ...`) and compare with step 4: write down how much the
    two signal queries add (the TX-NR7100 took about 1.5 s per query in other steps). A receiver that ignores them costs at most 3 seconds, once.
 
 Confirms: **O-SIGNAL-INFO** (the field order, the trailing comma, and what an input with no signal
@@ -421,7 +421,7 @@ a contradiction with what you saw in `note`.
 | `O-ZONE2-CODES`   | 4, 6 | high              | already hardware-verified                                 |
 | `O-ZONE3-CODES`   | none | medium            | needs a receiver with a working Zone 3                    |
 | `O-NRI-ZONES`     | 3    | high              | the TX-NR7100's Zone 2 `volmax` is the open part          |
-| `O-NRI-SERVICES`  | 3    | medium            | compare `list_net_services` with the dumped XML           |
+| `O-NRI-SERVICES`  | 3    | medium            | compare `onkyo_list_net_services` with the dumped XML           |
 | `O-NSV-CODES`     | 10   | high              | already hardware-verified                                 |
 | `O-NET-SHARED`    | 9    | high              |                                                           |
 | `O-PLAY-STATE`    | 9    | high              | already hardware-verified                                 |
