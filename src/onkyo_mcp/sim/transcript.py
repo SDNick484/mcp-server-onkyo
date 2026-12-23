@@ -2,7 +2,7 @@
 
 On real hardware, run one tool call with debug logging::
 
-    mcp-server-onkyo call --debug set_volume level=30 zone=zone2 receiver=Theater 2> call.log
+    mcp-server-onkyo call --debug onkyo_set_volume level=30 zone=zone2 receiver=Theater 2> call.log
 
 then::
 
