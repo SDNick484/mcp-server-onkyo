@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Added
 
 - `doctor` reads three of the receiver's setup blocks (`sAPCQSTN`, `sCFCQSTN`, `sVLCQSTN`, queries only) and reports Network Standby (off is a warning with a hint), whether speakers are assigned to Zone 2, and the receiver's own Maximum Volume and Power On Volume as raw fields. A receiver that doesn't answer them gets those checks skipped. The raw replies go into `--dump`. New assumptions `O-SETUP-QUERIES`, `O-SETUP-POWER`, `O-SETUP-SPEAKERS`, and `O-SETUP-VOLUME`; HARDWARE_VALIDATION.md step 14 compares them with the receiver's own setup menu. The simulator's TX-NR6050 and TX-NR7100 profiles answer them, and `Faults.silent_setup` silences them.
@@ -20,7 +22,18 @@
 - The server instructions and the `set_input` description no longer name particular products (a streaming box brand, a TV brand): they describe the receiver's place in the signal chain in general terms.
 - The server instructions say that a universal remote hub (Harmony or Sofabaton) may run a receiver: before a power or input change the model checks each hub server's device list and uses the hub's activity or power-off when a hub runs the receiver. Volume is still always set here. The wording was tried in mcp-server-shared's routing eval, where requests for devices under a hub went to the hub with it.
 - A Cloudflare Access service token now gets 403 unless its client ID is in `MCP_ALLOWED_SERVICE_TOKENS`, and automated callers get only `MCP_AUTOMATION_TIERS` (default `read,power-off`). Deployments that use a service token must set the variable.
-- Synced `remote.py` and `ratelimit.py` (and their tests) to mcp-server-shared `f4719e3`.
+- `tools/list` is about 18% smaller: input schemas leave out generated titles and show optional arguments as plain types, and descriptions lose their wrapper tags and hard line wraps. The arguments each tool accepts are unchanged.
+- Health requests share one run of the health check, and its answer stands for 5 seconds, so the open `/healthz` routes can't be used to flood a receiver.
+- Shared files synced to mcp-server-shared `cf452c3`.
+
+### Fixed
+
+- The docker-compose example keeps `/data` across a recreate and sets only variables the server reads.
+
+### Security
+
+- Log redaction runs in linear time, so a long crafted request path or header can't stall the server, and a log entry is cut at 8192 characters. A secret or address that a cut leaves unfinished is redacted or dropped.
+- Values a client controls (request method and path, token errors, caller names) are cut to 256 characters in the HTTP transport's own log lines, with control characters escaped, so they can't forge a log line.
 
 ## [0.2.0]
 
