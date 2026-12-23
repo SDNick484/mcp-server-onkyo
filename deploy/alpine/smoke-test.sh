@@ -39,8 +39,10 @@ cd /
 STEP_LOG=''
 
 STEP='simulator'
-# A fake receiver, and the service pointed at it
-/opt/mcp-server-onkyo/venv/bin/mcp-server-onkyo simulate --model TX-NR6050 --port 60128 --write-config /tmp/sim &
+# A fake receiver, and the service pointed at it. Not on 60128: that is inside Linux's ephemeral range
+# (32768-60999), so one of pytest's client connections above may have had it, and its TIME_WAIT entry
+# then blocks the bind for a minute.
+/opt/mcp-server-onkyo/venv/bin/mcp-server-onkyo simulate --model TX-NR6050 --port 20128 --write-config /tmp/sim &
 for _ in $(seq 50); do [ -e /tmp/sim/config.json ] && break; sleep 0.1; done
 # install, not cp: busybox cp replaces the file with the source's mode (0644)
 install -m 0640 -o root -g mcp-onkyo /tmp/sim/config.json /etc/mcp-server-onkyo/config.json
