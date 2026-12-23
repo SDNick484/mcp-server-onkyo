@@ -13,7 +13,7 @@ which receiver a call means and gives one call at a time exclusive use of it,
 config.py says which receivers exist and what the limits are.
 
 Run (stdio transport, which is what Claude Code uses for local servers):
-    ONKYO_HOST=192.168.1.50 mcp-server-onkyo        # or: python -m onkyo_mcp
+    ONKYO_HOST=192.0.2.50 mcp-server-onkyo        # or: python -m onkyo_mcp
 
 Inspect interactively (shows tools/list, lets you call tools by hand):
     npx @modelcontextprotocol/inspector mcp-server-onkyo

@@ -56,7 +56,7 @@ the same `ActionResult` shape as the sibling servers:
 
 `outcome` is `done` or `dry_run`; `sent` is the eISCP commands that change something. Failures
 are MCP errors (`isError: true`) with a sentence that says what to do: `Zone 2 of Theater
-(192.168.1.245) is in standby. Turn it on with set_power with zone='zone2' first.`
+(192.0.2.20) is in standby. Turn it on with set_power with zone='zone2' first.`
 
 **Annotations.** Read-only tools are marked `readOnlyHint`. Setters are non-destructive and
 idempotent (volume 30 twice is volume 30), so clients may retry them; `control_playback` isn't
@@ -181,11 +181,11 @@ over the network.
 
 ```sh
 mcp-server-onkyo discover                 # who answers a broadcast
-mcp-server-onkyo doctor --host 192.168.1.147
+mcp-server-onkyo doctor --host 192.0.2.10
 ```
 
 ```
-Receiver 192.168.1.147: TX-NR6050
+Receiver 192.0.2.10: TX-NR6050
    ok tcp       connected in 4 ms
    ok eiscp     main zone on; answered in 98 ms
    ok describe  TX-NR6050; zones: main, zone2; 8 network services
@@ -212,8 +212,8 @@ Receivers go in `config.json`, in `ONKYO_CONFIG_DIR` (default `~/.config/mcp-ser
 ```json
 {
   "receivers": [
-    {"host": "192.168.1.147", "name": "Family Room"},
-    {"host": "192.168.1.245", "name": "Theater"}
+    {"host": "192.0.2.10", "name": "Family Room"},
+    {"host": "192.0.2.20", "name": "Theater"}
   ],
   "max_volume": {"main": 75, "zone2": 50}
 }
@@ -415,7 +415,7 @@ $ mcp-server-onkyo call --dry-run set_volume level=40 receiver=theater
 - **Dry run** reads everything and sends nothing that changes anything; results say
   `"outcome": "dry_run"` and list what would have been sent.
 - **Logs are redacted and on stderr** (stdout is the stdio transport): LAN addresses and MACs
-  are masked (`x.x.x.147`); Access JWTs, bearer tokens and keys are always removed.
+  are masked (`x.x.x.10`); Access JWTs, bearer tokens and keys are always removed.
 
 ## Troubleshooting
 
@@ -427,9 +427,9 @@ points and mesh systems often filter them. Then `discover` returns nothing even 
 receivers are fine. You don't need discovery: configure the receivers by address.
 
 - `mcp-server-onkyo discover --debug` shows whether any reply arrives.
-- A unicast query, `ONKYO_DISCOVERY_ADDR=192.168.1.147 mcp-server-onkyo discover`, tells you if
+- A unicast query, `ONKYO_DISCOVERY_ADDR=192.0.2.10 mcp-server-onkyo discover`, tells you if
   only the broadcast is blocked.
-- Try the subnet's broadcast address (`ONKYO_DISCOVERY_ADDR=192.168.1.255`) on a machine with
+- Try the subnet's broadcast address (`ONKYO_DISCOVERY_ADDR=192.0.2.255`) on a machine with
   several network adapters.
 - **WSL2:** NAT networking keeps broadcasts off the LAN. Set `networkingMode=mirrored` in
   `%UserProfile%\.wslconfig` and `wsl --shutdown`.

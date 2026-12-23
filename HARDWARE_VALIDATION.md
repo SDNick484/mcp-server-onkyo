@@ -31,7 +31,7 @@ fails, so keep the numbering if you edit this file.
 ## Before you start
 
 - Both receivers on, with **Network Standby** enabled (Setup → Hardware → Power Management)
-- Their IP addresses: the TX-NR6050 was at 192.168.1.147; check the TX-NR7100's in the router
+- Their IP addresses, from the router (the examples below use 192.0.2.10 for the TX-NR6050)
 - Something playing on neither (steps 9-10 change the network player)
 
 ```sh
@@ -73,12 +73,12 @@ mcp-server-onkyo discover
 Expected, one line per receiver (order varies):
 
 ```
-192.168.1.147    TX-NR6050    00:09:B0:F7:6C:FD  port 60128
-192.168.1.x      TX-NR7100    00:09:B0:62:3D:93  port 60128
+192.0.2.10       TX-NR6050    00:09:B0:00:00:01  port 60128
+192.0.2.20       TX-NR7100    00:09:B0:00:00:02  port 60128
 ```
 
 Nothing found: run it again with `--debug` and try a unicast query,
-`ONKYO_DISCOVERY_ADDR=192.168.1.147 mcp-server-onkyo discover`. A unicast answer means only the
+`ONKYO_DISCOVERY_ADDR=192.0.2.10 mcp-server-onkyo discover`. A unicast answer means only the
 broadcast is filtered (WSL2 NAT, Wi-Fi client isolation, a VLAN): inconclusive, not a
 contradiction. Repeat this step from the LXC in step 13; a Proxmox bridge can filter broadcasts
 too.
@@ -88,27 +88,27 @@ Confirms: **O-DISCOVERY** (already verified from the laptop; this re-checks the 
 ## 2. Connect: TCP and eISCP, one receiver at a time, then both by name
 
 ```sh
-mcp-server-onkyo doctor --host 192.168.1.147
+mcp-server-onkyo doctor --host 192.0.2.10
 mcp-server-onkyo doctor --host <TX-NR7100 ip>
 ```
 
 Expected for each, ending in `OK`:
 
 ```
-Receiver 192.168.1.147: TX-NR6050
+Receiver 192.0.2.10: TX-NR6050
    ok tcp       connected in <n> ms
    ok eiscp     main zone on; answered in <n> ms
    ok describe  TX-NR6050; zones: main, zone2; 8 network services
    ok zones     main on, zone2 standby
 ```
 
-Addresses print as `x.x.x.147` (redaction is on by default; `--no-redact` shows them). Then name
+Addresses print as `x.x.x.10` (redaction is on by default; `--no-redact` shows them). Then name
 them, in `~/.config/mcp-server-onkyo/config.json`:
 
 ```json
 {
   "receivers": [
-    {"host": "192.168.1.147", "name": "Family Room"},
+    {"host": "192.0.2.10", "name": "Family Room"},
     {"host": "<TX-NR7100 ip>", "name": "Theater"}
   ],
   "max_volume": {"main": 75, "zone2": 50}

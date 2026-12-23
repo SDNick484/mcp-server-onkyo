@@ -25,25 +25,25 @@ def test_nothing_configured(tmp_path):
 def test_receivers_from_config_json(tmp_path):
     s = load(
         tmp_path,
-        {"receivers": [{"host": "192.168.1.147", "name": "Family Room"}, {"host": "10.0.0.9", "port": 60129}]},
+        {"receivers": [{"host": "192.0.2.10", "name": "Family Room"}, {"host": "10.0.0.9", "port": 60129}]},
     )
     assert s.receivers == (
-        ReceiverSettings("192.168.1.147", "Family Room", 60128),
+        ReceiverSettings("192.0.2.10", "Family Room", 60128),
         ReceiverSettings("10.0.0.9", None, 60129),
     )
 
 
 def test_onkyo_hosts_replaces_the_file_list_but_keeps_its_names(tmp_path):
-    config = {"receivers": [{"host": "192.168.1.147", "name": "Family Room"}, {"host": "192.168.1.245"}]}
-    s = load(tmp_path, config, ONKYO_HOSTS="192.168.1.147, Theater=10.0.0.9:60129")
+    config = {"receivers": [{"host": "192.0.2.10", "name": "Family Room"}, {"host": "192.0.2.20"}]}
+    s = load(tmp_path, config, ONKYO_HOSTS="192.0.2.10, Theater=10.0.0.9:60129")
     assert s.receivers == (
-        ReceiverSettings("192.168.1.147", "Family Room", 60128),
+        ReceiverSettings("192.0.2.10", "Family Room", 60128),
         ReceiverSettings("10.0.0.9", "Theater", 60129),
     )
 
 
 def test_single_onkyo_host_still_works(tmp_path):
-    assert load(tmp_path, ONKYO_HOST="192.168.1.50").receivers == (ReceiverSettings("192.168.1.50"),)
+    assert load(tmp_path, ONKYO_HOST="192.0.2.50").receivers == (ReceiverSettings("192.0.2.50"),)
 
 
 def test_per_zone_caps(tmp_path):
@@ -66,7 +66,7 @@ def test_one_cap_for_every_zone(tmp_path):
         ([1, 2], {}, "should hold a JSON object"),
         ({"receivers": "x"}, {}, '"receivers" in config.json should be a list'),
         ({"receivers": [{"name": "no host"}]}, {}, "expected a host"),
-        ({"receivers": [{"host": "192.168.1.5:60128"}]}, {}, "put the port in"),
+        ({"receivers": [{"host": "192.0.2.5:60128"}]}, {}, "put the port in"),
         ({"receivers": [{"host": "10.0.0.1"}, {"host": "10.0.0.1"}]}, {}, "listed twice"),
         (
             {"receivers": [{"host": "10.0.0.1", "name": "Den"}, {"host": "10.0.0.2", "name": "den"}]},

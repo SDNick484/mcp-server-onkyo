@@ -95,4 +95,4 @@ def test_a_log_without_a_tool_call_is_refused():
     from onkyo_mcp.sim.transcript import from_log
 
     with pytest.raises(ValueError, match="--debug"):
-        from_log("eISCP -> x.x.x.147 PWRQSTN\n")
+        from_log("eISCP -> x.x.x.10 PWRQSTN\n")

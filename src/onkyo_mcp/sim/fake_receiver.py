@@ -247,7 +247,7 @@ class FakeReceiver:
     def __init__(
         self,
         model: str = "TX-NR6050",
-        mac: str = "0009B0F76CFD",
+        mac: str = "0009B0000001",
         region: str = "DX",
         host: str = "127.0.0.1",
         state: dict[str, Any] | None = None,
@@ -466,8 +466,8 @@ def free_port() -> int:
 # that as volmax="0" in its NRI; what the real NRI says is unconfirmed
 # (ASSUMPTION O-NRI-ZONES).
 PROFILES: dict[str, dict[str, Any]] = {
-    "TX-NR6050": {"mac": "0009B0F76CFD"},
-    "TX-NR7100": {"mac": "0009B0623D93"},
+    "TX-NR6050": {"mac": "0009B0000001"},
+    "TX-NR7100": {"mac": "0009B0000002"},
 }
 
 

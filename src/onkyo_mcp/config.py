@@ -5,8 +5,8 @@ Receivers come from ``config.json`` (in ``ONKYO_CONFIG_DIR``, default
 
     {
       "receivers": [
-        {"host": "192.168.1.147", "name": "Family Room"},
-        {"host": "192.168.1.245", "name": "Theater", "volume_steps": 2}
+        {"host": "192.0.2.10", "name": "Family Room"},
+        {"host": "192.0.2.20", "name": "Theater", "volume_steps": 2}
       ],
       "max_volume": {"main": 75, "zone2": 50}
     }
@@ -197,7 +197,7 @@ def _file_receivers(data: dict[str, Any], default_port: int, problems: list[str]
 
 
 def _env_receivers(value: str, default_port: int, problems: list[str]) -> list[ReceiverSettings]:
-    """ONKYO_HOSTS: "192.168.1.147, Theater=192.168.1.245, 10.0.0.9:60129"."""
+    """ONKYO_HOSTS: "192.0.2.10, Theater=192.0.2.20, 10.0.0.9:60129"."""
     out: list[ReceiverSettings] = []
     for item in (part.strip() for part in value.split(",")):
         if not item:

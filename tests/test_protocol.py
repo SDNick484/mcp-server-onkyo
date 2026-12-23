@@ -121,8 +121,8 @@ def test_empty_settings_use_defaults(tmp_path):
 def test_parse_ecn_tolerates_missing_and_bad_fields():
     from onkyo_mcp.eiscp import Found, parse_ecn
 
-    assert parse_ecn("ECNTX-NR6050/60128/DX/0009B0F76CFD", "10.0.0.2") == Found(
-        "10.0.0.2", "TX-NR6050", 60128, "DX", "00:09:B0:F7:6C:FD"
+    assert parse_ecn("ECNTX-NR6050/60128/DX/0009B0000001", "10.0.0.2") == Found(
+        "10.0.0.2", "TX-NR6050", 60128, "DX", "00:09:B0:00:00:01"
     )
     # A truncated reply still parses, with the default port
     assert parse_ecn("ECNTX-NR6050", "10.0.0.2") == Found("10.0.0.2", "TX-NR6050", 60128, "", "")
