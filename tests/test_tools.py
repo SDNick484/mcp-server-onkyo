@@ -528,8 +528,8 @@ async def test_no_host_and_nothing_discovered_says_so(fake, configure):
 async def test_no_host_and_several_receivers_asks_which(fake, configure, monkeypatch):
     async def two_receivers(address, port=60128, timeout=3.0):
         return [
-            eiscp.Found("192.168.1.147", "TX-NR6050", 60128, "DX", ""),
-            eiscp.Found("192.168.1.245", "TX-NR7100", 60128, "DX", ""),
+            eiscp.Found("192.0.2.10", "TX-NR6050", 60128, "DX", ""),
+            eiscp.Found("192.0.2.20", "TX-NR7100", 60128, "DX", ""),
         ]
 
     configure(settings_for(fake, receivers=()))
@@ -537,7 +537,7 @@ async def test_no_host_and_several_receivers_asks_which(fake, configure, monkeyp
     async with Client(server.mcp) as c:
         result = await c.call_tool("onkyo_get_status", {})
     assert result.is_error
-    assert "TX-NR6050 at 192.168.1.147, TX-NR7100 at 192.168.1.245" in text(result)
+    assert "TX-NR6050 at 192.0.2.10, TX-NR7100 at 192.0.2.20" in text(result)
 
 
 async def test_signed_out_service_says_so(client, receiver):

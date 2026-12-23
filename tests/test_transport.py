@@ -58,7 +58,7 @@ async def test_one_connection_carries_several_commands(fake: FakeReceiver):
 
 async def test_discover_parses_ecn_reply(fake: FakeReceiver):
     found = await discover("127.0.0.1", fake.port, timeout=0.3)
-    assert found == [Found("127.0.0.1", "TX-NR6050", fake.port, "DX", "00:09:B0:F7:6C:FD")]
+    assert found == [Found("127.0.0.1", "TX-NR6050", fake.port, "DX", "00:09:B0:00:00:01")]
 
 
 @pytest.fixture
