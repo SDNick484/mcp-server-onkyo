@@ -8,8 +8,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "Nicholas E. Andrade" }]
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=2.3,<3",
-    "pyjwt[crypto]>=2.10",   # verifying Cloudflare Access assertions (remote.py)
+    "mcp>=2.4,<3",
+    "pyjwt[crypto]>=2.15",   # verifying Cloudflare Access assertions (remote.py)
     "uvicorn>=0.31",         # the HTTP transport (remote.py)
     "typing_extensions>=4.7",  # TypedDict tool results that keep their schema on Python 3.11
 ]
